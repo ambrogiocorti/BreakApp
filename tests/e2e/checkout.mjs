@@ -15,7 +15,11 @@ try{
    await page.getByRole('button',{name:'Aggiungi panino di prova'}).click();
    await page.locator('#cart-open').click();await page.locator('#cart-checkout').waitFor({state:'visible'});
    await page.waitForFunction(()=>!document.getElementById('cart-checkout').disabled);
-   await page.locator('#cart-checkout').click();await page.locator('#order-next').click();
+   await page.locator('#cart-checkout').click();
+   // Con più fasce la scelta resta un passaggio reale e la fascia più vicina è già preselezionata.
+   assert.match(await page.locator('#order-step-label').textContent(),/Passaggio 1 di 2/);
+   assert.equal(await page.locator('#order-window').inputValue(),'slot-a');
+   await page.locator('#order-next').click();
    assert.equal(await page.getByLabel('Codice sconto',{exact:true}).isVisible(),false);
    await page.getByText('Hai un codice sconto?').click();await page.getByLabel('Codice sconto',{exact:true}).fill('SCUOLA');
    await page.getByRole('button',{name:'Conferma prenotazione'}).click();

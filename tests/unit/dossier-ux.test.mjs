@@ -41,7 +41,9 @@ test('dossier: booking has two meaningful steps, real GPS check and labeled coup
   assert.doesNotMatch(html,/data-step="1"/);
   assert.doesNotMatch(html,/data-step="3"/);
   assert.match(html,/id="order-window"/);
-  assert.match(orders,/step===2\?['"]Passaggio 1 di 2/);
+  // Una sola fascia prenotabile salta la scelta; con più fasce si preseleziona la più vicina.
+  assert.match(orders,/bookingStart\(windows,slotSelect\.value\)/);
+  assert.match(orders,/slotSkipped\?4:2/);
   assert.match(orders,/positionOnce\(controller\.signal,await schoolAccuracyLimit\(client,context\.schoolId\)\)/);
   assert.match(orders,/submit_promoted_order/);
   assert.match(orders,/couponLabel\.htmlFor='order-coupon'/);

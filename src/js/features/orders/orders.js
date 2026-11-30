@@ -1,5 +1,6 @@
 import { romeToday, isUpcomingWindow } from '../../core/pickup-time.js';
 import { cartAdd, cartSetQuantity, cartSummary, toRpcItems } from './cart-core.js';
+import { bookingStart } from './booking-flow.js';
 import { formatEuro, parseEuroToCents } from '../catalog/utils.js';
 import { orderStatusLabel, slotLabel, availableSlots, boardOrders, productionTotals, windowLabel, orderStatusTone, paymentState } from './staff-board.js';
 import { accuratePosition, schoolAccuracyLimit, schoolRequiresGeolocation } from '../../core/geolocation.js';
@@ -52,7 +53,7 @@ export function initializeOrders(client) {
   const orderBack=document.querySelector('#order-back');
   const orderSubmit=document.querySelector('#order-submit');
   let user=null, context={schoolId:'',barId:'',products:[]}, cart=[], product=null;
-  let step=2,windows=[], enabled=false, requestKey=null, staffSchools=[],version=0,locationAbort=null;
+  let step=2,windows=[], enabled=false, requestKey=null, staffSchools=[],version=0,locationAbort=null,slotSkipped=false;
   let staffOrders=[],baristaSchools=[];
   let staffContextSchool=null;
   let staffFetchSequence=0,staffAuthVersion=0;
@@ -617,10 +618,12 @@ export function initializeOrders(client) {
     }
   }
   function drawStep(){
-    stepLabel.textContent=step===2?'Passaggio 1 di 2':'Passaggio 2 di 2';
+    const totalSteps=slotSkipped?1:2;
+    stepLabel.textContent='Passaggio '+(step===2?1:totalSteps)+' di '+totalSteps;
     document.querySelector('#stepper-title').textContent=step===2?'Quando ritiri?':'Controlla e conferma';
     [...stepper.querySelectorAll('[data-step]')].forEach(x=>x.hidden=Number(x.dataset.step)!==step);
     couponDisclosure.hidden=step!==4;
+    // Con una sola fascia il passo di scelta è saltato: «Indietro» torna al carrello.
     orderBack.hidden=step===2;orderNext.hidden=step===4;orderSubmit.hidden=step!==4;
     if(step===2)renderSlotOptions();
     if(step===4){
@@ -641,13 +644,22 @@ export function initializeOrders(client) {
   }
   document.querySelector('#cart-checkout').addEventListener('click',()=>{
     if(!enabled||!windows.length)return;
-    report(checkoutFeedback,'');cartDialog.close();step=2;drawStep();stepper.showModal();
+    report(checkoutFeedback,'');cartDialog.close();
+    const start=bookingStart(windows,slotSelect.value);
+    slotSelect.value=start.slotId;slotSkipped=start.skipSlotStep;
+    step=slotSkipped?4:2;drawStep();stepper.showModal();
   });
   orderNext.addEventListener('click',()=>{
     if(step===2&&!slotSelect.value){report(checkoutFeedback,'Scegli una fascia.',true);return;}
     if(step===2){report(checkoutFeedback,'');step=4;drawStep();}
   });
-  orderBack.addEventListener('click',()=>{if(step===4){report(checkoutFeedback,'');step=2;drawStep();}});
+  orderBack.addEventListener('click',()=>{
+    if(step!==4)return;
+    report(checkoutFeedback,'');
+    // Con una sola fascia non c'è un passo precedente: si torna al carrello.
+    if(slotSkipped){stepper.close();renderCart();cartDialog.showModal();}
+    else{step=2;drawStep();}
+  });
   stepper.addEventListener('close',()=>{locationAbort?.abort();locationAbort=null;});
   orderSubmit.addEventListener('click',async()=>{
     if(!user||!cart.length||!slotSelect.value||!enabled)return;
