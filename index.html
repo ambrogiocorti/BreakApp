@@ -25,7 +25,7 @@
           <a id="header-menu-link" class="header-link" href="#menu" hidden>Menu</a>
           <a id="header-profile-link" class="header-link" href="#accesso" hidden>Profilo</a>
           <button type="button" class="icon-button notice-button" id="notifications-toggle"
-            aria-label="Apri notifiche" title="Notifiche" hidden>♧<span id="notifications-unread" class="notice-count" hidden></span></button>
+            aria-label="Notifiche" title="Notifiche" hidden><span id="notifications-unread" class="notice-count" hidden></span></button>
           <button type="button" class="icon-button" id="theme-toggle" aria-label="Passa al tema scuro" title="Cambia tema">☾</button>
           <a id="workspace-account" class="workspace-account" href="#accesso" aria-label="Apri profilo e sicurezza" hidden><span id="workspace-account-avatar">B</span></a>
         </nav>
@@ -56,30 +56,36 @@
     <nav id="app-mobile-nav" class="app-mobile-nav" aria-label="Sezioni principali" hidden></nav>
 
     <dialog id="notifications-dialog" class="ba-dialog notice-dialog" aria-labelledby="notifications-heading">
-      <div class="dialog-header notice-header"><div><p class="notice-eyebrow">CENTRO AVVISI</p><h2 id="notifications-heading">Notifiche</h2><p class="notice-header-subtitle">Ordini, gruppi e aggiornamenti importanti.</p></div>
-        <button id="notifications-close" class="icon-button dialog-close" type="button" aria-label="Chiudi notifiche">✕</button></div>
+      <div class="dialog-header notice-header">
+        <div><h2 id="notifications-heading">Notifiche</h2><p id="notifications-summary" class="notice-header-subtitle"></p></div>
+        <div class="notice-header-actions">
+          <button id="notifications-mark-all" type="button" class="button button-ghost button-small" hidden>Segna tutte come lette</button>
+          <button id="notifications-close" class="icon-button dialog-close" type="button" aria-label="Chiudi notifiche">✕</button>
+        </div>
+      </div>
       <p id="notifications-feedback" class="feedback" role="status" aria-live="polite"></p>
-      <div class="notice-toolbar"><span id="notifications-summary">I tuoi avvisi</span><div class="button-row"><button id="notifications-mark-all" type="button" class="button button-ghost button-small" hidden>Segna tutte come lette</button><button id="notifications-refresh" type="button" class="button button-ghost button-small">Aggiorna</button></div></div>
-      <div id="notifications-list" class="notice-list" role="list" aria-label="Elenco notifiche"></div>
+      <div id="notifications-device-prompt" class="notice-device-prompt" hidden>
+        <p id="notifications-device-prompt-text">Ricevi un avviso se il bar annulla o sposta un ordine.</p>
+        <button id="notifications-device-prompt-button" type="button" class="button button-primary button-small">Attiva</button>
+      </div>
+      <div id="notifications-list" class="notice-list" aria-label="Elenco notifiche"></div>
       <details class="disclosure notice-settings">
-        <summary><span>Preferenze e notifiche push</span><small>Personalizza gli avvisi sul tuo dispositivo</small></summary>
+        <summary><span>Impostazioni notifiche</span></summary>
         <div class="disclosure-body">
-          <p id="notifications-device-state" class="notice-device-state" role="status">Verifica delle notifiche del dispositivo…</p>
-          <div class="button-row">
-            <button id="notifications-permission" type="button" class="button button-outline button-small">Avvisi del browser</button>
-            <button id="notifications-push" type="button" class="button button-outline button-small">Attiva le push</button>
-            <button id="notifications-push-disable" type="button" class="button button-ghost button-small">Disattiva su questo dispositivo</button>
+          <div class="notice-device">
+            <div><strong>Questo dispositivo</strong><p id="notifications-device-state" class="notice-device-state" role="status">Controllo in corso…</p></div>
+            <button id="notifications-push" type="button" class="button button-outline button-small" hidden>Attiva</button>
+            <button id="notifications-push-disable" type="button" class="button button-ghost button-small" hidden>Disattiva</button>
           </div>
-          <form id="notification-preferences-form" class="check-list">
-            <fieldset><legend>Cosa vuoi ricevere</legend>
-              <p class="help">Gli avvisi restano sempre qui. Queste scelte valgono per tutti i tuoi dispositivi.</p>
-              <label class="check"><input id="notice-browser-alerts" type="checkbox" checked /> Avvisi mentre l’app è aperta</label>
-              <label class="check"><input id="notice-push-orders" type="checkbox" checked /> Ordini, pagamenti e rimborsi</label>
-              <label class="check"><input id="notice-push-groups" type="checkbox" checked /> Gruppi</label>
-              <label class="check"><input id="notice-push-support" type="checkbox" checked /> Assistenza</label>
-              <label class="check"><input id="notice-push-announcements" type="checkbox" checked /> Annunci della scuola</label>
-              <button class="button button-outline button-small" type="submit">Salva preferenze</button>
+          <form id="notification-preferences-form" class="notice-switches">
+            <fieldset><legend>Avvisami per</legend>
+              <label class="notice-switch"><span><strong>Ordini e ritiro</strong><small>Annullati, spostati, promemoria, rimborsi</small></span><input id="notice-push-orders" type="checkbox" role="switch" checked /></label>
+              <label class="notice-switch"><span><strong>Gruppi</strong><small>Inviti, conferme, scadenze</small></span><input id="notice-push-groups" type="checkbox" role="switch" checked /></label>
+              <label class="notice-switch"><span><strong>Assistenza</strong><small>Risposte alle tue richieste</small></span><input id="notice-push-support" type="checkbox" role="switch" checked /></label>
+              <label class="notice-switch"><span><strong>Avvisi della scuola</strong><small>Comunicazioni del bar e della scuola</small></span><input id="notice-push-announcements" type="checkbox" role="switch" checked /></label>
+              <label class="notice-switch"><span><strong>Banner nell’app</strong><small>Mostra un avviso in basso mentre usi BreakApp</small></span><input id="notice-browser-alerts" type="checkbox" role="switch" checked /></label>
             </fieldset>
+            <p class="help">Le notifiche restano sempre qui, anche se spegni un tipo. Le scelte valgono su tutti i tuoi dispositivi.</p>
           </form>
         </div>
       </details>
@@ -241,7 +247,12 @@
           <p id="orders-feedback" class="feedback" role="status" aria-live="polite"></p>
           <button type="button" class="button button-ghost button-small" id="orders-refresh">Aggiorna</button>
         </div>
-        <div id="customer-service-notices" class="notice-strip"></div>
+        <div id="push-offer" class="push-offer" role="region" aria-labelledby="push-offer-title" hidden>
+          <div><strong id="push-offer-title">Vuoi sapere subito se cambia qualcosa?</strong>
+            <p>Ti avvisiamo solo se il bar annulla o sposta l’ordine e poco prima del ritiro.</p>
+            <p id="push-offer-feedback" class="feedback" role="status" aria-live="polite"></p></div>
+          <div class="button-row"><button id="push-offer-accept" type="button" class="button button-primary button-small">Attiva notifiche</button><button id="push-offer-dismiss" type="button" class="button button-ghost button-small">Non ora</button></div>
+        </div>
         <div id="orders-list" class="orders-list"></div>
       </section>
 

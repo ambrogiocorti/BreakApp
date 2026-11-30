@@ -1,5 +1,5 @@
 // Static shell only. Financial events and same-day manifests use the encrypted IndexedDB vault.
-const CACHE_NAME = 'breakapp-shell-v12';
+const CACHE_NAME = 'breakapp-shell-v13';
 const BASE_PATH = new URL('./', self.location.href).pathname;
 const SHELL_URL = BASE_PATH;
 self.addEventListener('install', (event) => {
@@ -39,45 +39,69 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Foreground-initiated notifications: clicking opens an app-controlled URL.
+// Notification payloads come from push-dispatch or from the open app.
+// Only same-origin URLs inside the app are ever opened.
+const NOTICE_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TAG=/^breakapp-(notice|order|group|ticket)-[0-9a-z-]{1,40}$/i;
+function appUrl(raw){
+  const base=new URL(BASE_PATH,self.location.origin);
+  try{
+    const candidate=new URL(raw||BASE_PATH,base);
+    if(candidate.origin===self.location.origin&&candidate.pathname.startsWith(BASE_PATH))return candidate;
+  }catch{/* fall back to the app shell */}
+  return base;
+}
+async function appWindows(){
+  const all=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  return all.filter(c=>c.url.startsWith(self.location.origin+BASE_PATH));
+}
+
+// Tap on a notification: reuse an open BreakApp window without reloading it
+// (the page opens the right section and marks the notice as read), otherwise
+// open a new one at the notice URL.
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
-  const raw=event.notification.data?.url||BASE_PATH;
-  let target;
-  try{target=new URL(raw,self.location.origin);}
-  catch{target=new URL(BASE_PATH,self.location.origin);}
-  if(target.origin!==self.location.origin)target=new URL(BASE_PATH,self.location.origin);
-  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async clients=>{
-    const open=clients.find(c=>c.url.startsWith(self.location.origin+BASE_PATH));
+  const target=appUrl(event.notification.data?.url);
+  const noticeId=NOTICE_ID.test(event.notification.data?.notice_id||'')?event.notification.data.notice_id:'';
+  event.waitUntil(appWindows().then(async windows=>{
+    const open=windows.find(c=>c.focused)||windows[0];
     if(open){
-      const targetClient=typeof open.navigate==='function'?await open.navigate(target.href):open;
-      await (targetClient||open).focus();return;
+      open.postMessage({type:'breakapp:open-notice',route:target.hash.slice(1),notice_id:noticeId});
+      try{await open.focus();return;}catch{/* focus can be refused: open a window below */}
     }
     await self.clients.openWindow(target.href);
   }));
 });
 
-// True background push: service worker can run while app tabs are closed.
-// No order/payment mutations are performed from the notification payload.
+// Background push: the service worker runs while the app is closed.
+// It never changes orders or payments; it only shows the notice.
 self.addEventListener('push',event=>{
- let data={title:'BreakApp',body:'Hai un nuovo avviso',url:BASE_PATH,tag:'breakapp-push'};
- try{
-   if(event.data){
-     const value=event.data.json();
-     if(typeof value.title==='string')data.title=value.title.slice(0,70);
-     if(typeof value.body==='string')data.body=value.body.slice(0,200);
-     if(typeof value.url==='string')data.url=value.url;
-     if(typeof value.tag==='string'&&/^breakapp-notice-[0-9a-f-]{36}$/i.test(value.tag))data.tag=value.tag;
-   }
- }catch{/* retain safe generic message */}
- let url=new URL(BASE_PATH,self.location.origin);
- try{
-   const candidate=new URL(data.url,new URL(BASE_PATH,self.location.origin));
-   if(candidate.origin===self.location.origin&&candidate.pathname.startsWith(BASE_PATH))
-     url=candidate;
- }catch{/* retain internal URL */}
- event.waitUntil(self.registration.showNotification(data.title,{
-  body:data.body,icon:BASE_PATH+'icon-placeholder.svg',
-  tag:data.tag,renotify:false,data:{url:url.href}
- }));
+  const data={title:'BreakApp',body:'Hai un nuovo avviso.',url:BASE_PATH,tag:'breakapp-notice-generic',notice_id:''};
+  try{
+    if(event.data){
+      const value=event.data.json();
+      if(typeof value.title==='string'&&value.title.trim())data.title=value.title.slice(0,70);
+      if(typeof value.body==='string'&&value.body.trim())data.body=value.body.slice(0,200);
+      if(typeof value.url==='string')data.url=value.url;
+      if(typeof value.tag==='string'&&TAG.test(value.tag))data.tag=value.tag;
+      if(typeof value.notice_id==='string'&&NOTICE_ID.test(value.notice_id))data.notice_id=value.notice_id;
+    }
+  }catch{/* keep the safe generic text */}
+  const url=appUrl(data.url);
+  event.waitUntil(appWindows().then(async windows=>{
+    // The page shows its own banner when it is on screen: tell it, so it can
+    // refresh the list. Browsers still require a visible notification for
+    // every push, so it is shown in any case; the page closes it if read.
+    for(const w of windows)w.postMessage({type:'breakapp:push',notice_id:data.notice_id,tag:data.tag});
+    await self.registration.showNotification(data.title,{
+      body:data.body,
+      icon:BASE_PATH+'icon-192.png',
+      badge:BASE_PATH+'icon-192.png',
+      lang:'it',
+      tag:data.tag,
+      renotify:true,
+      timestamp:Date.now(),
+      data:{url:url.href,notice_id:data.notice_id}
+    });
+  }));
 });
