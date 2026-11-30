@@ -36,12 +36,12 @@ test('dossier: realtime and fallback subscribe to tenant-scoped orders only',()=
   assert.doesNotMatch(migration,/CREATE POLICY .* USING \(true\)/);
 });
 
-test('dossier: booking has two meaningful steps, real GPS check and labeled coupon',()=>{
-  assert.match(html,/Passaggio 1 di 2/);
-  assert.doesNotMatch(html,/data-step="1"/);
-  assert.doesNotMatch(html,/data-step="3"/);
+test('dossier: booking is one step (slot preselected), real GPS check and labeled coupon',()=>{
+  assert.doesNotMatch(html,/Passaggio 1 di 2/);
+  assert.doesNotMatch(html,/id="order-next"/);
+  assert.doesNotMatch(html,/id="order-back"/);
   assert.match(html,/id="order-window"/);
-  assert.match(orders,/step===2\?['"]Passaggio 1 di 2/);
+  assert.match(orders,/slotSelect\.value=windows\[0\]\?\.id/);
   assert.match(orders,/positionOnce\(controller\.signal,await schoolAccuracyLimit\(client,context\.schoolId\)\)/);
   assert.match(orders,/submit_promoted_order/);
   assert.match(orders,/couponLabel\.htmlFor='order-coupon'/);

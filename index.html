@@ -834,7 +834,7 @@
         </dl>
         <div class="product-add-row">
           <div class="field qty-field"><label for="product-quantity">Quantità</label>
-            <input type="number" id="product-quantity" min="1" max="1000" step="1" value="1" inputmode="numeric"/></div>
+            <input type="number" id="product-quantity" min="1" max="20" step="1" value="1" inputmode="numeric"/></div>
           <button type="button" id="product-add" class="button button-primary button-large">Aggiungi</button>
         </div>
       </dialog>
@@ -847,14 +847,13 @@
       </dialog>
       <dialog id="order-stepper" class="ba-dialog sheet" aria-labelledby="stepper-title">
         <form method="dialog" class="ba-dialog-close"><button class="icon-button dialog-close" type="submit" aria-label="Chiudi">✕</button></form>
-        <span id="order-step-label" class="step-label">Passaggio 1 di 2</span>
-        <h2 id="stepper-title">Quando ritiri?</h2>
-        <section data-step="2" aria-label="Ritiro" hidden>
-          <label for="order-window" class="field-label">Fascia di ritiro</label>
+        <h2 id="stepper-title">Conferma la prenotazione</h2>
+        <section data-step="slot" aria-label="Ritiro">
+          <label for="order-window" class="field-label">Quando ritiri?</label>
           <select id="order-window" required></select>
           <p class="help">Ritiri al banco, mostrando il QR dell’ordine.</p>
         </section>
-        <section data-step="4" aria-label="Riepilogo" hidden>
+        <section data-step="review" aria-label="Riepilogo">
           <div id="order-review" class="order-review"></div>
           <div id="order-location" class="location-check" data-state="idle">
             <p class="location-why">Alla conferma ti chiediamo la posizione, una volta sola, per verificare che tu sia a scuola.</p>
@@ -862,9 +861,7 @@
         </section>
         <p id="order-checkout-feedback" class="feedback" role="status" aria-live="polite"></p>
         <div class="dialog-actions">
-          <button type="button" class="button button-outline" id="order-back" hidden>Indietro</button>
-          <button type="button" class="button button-primary" id="order-next">Continua</button>
-          <button type="button" class="button button-primary" id="order-submit" hidden>Conferma prenotazione</button>
+          <button type="button" class="button button-primary button-large ba-block" id="order-submit">Conferma prenotazione</button>
         </div>
       </dialog>
 

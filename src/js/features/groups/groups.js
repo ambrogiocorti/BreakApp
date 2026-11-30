@@ -110,13 +110,13 @@ export function initializeGroupDrafts(client){
    const row=el('div','','group-product-row');
    const desc=el('div','','group-product-desc');
    desc.append(el('strong',p.name),el('span',money(p.price_cents)));
-   const qty=el('input');qty.type='number';qty.min='0';qty.max='1000';qty.step='1';qty.inputMode='numeric';
+   const qty=el('input');qty.type='number';qty.min='0';qty.max='20';qty.step='1';qty.inputMode='numeric';
    qty.value=String(detail.my_items.find(x=>x.product_id===p.id)?.quantity||0);
    qty.dataset.productId=p.id;
    qty.setAttribute('aria-label','Quantità di '+p.name);
    const stepper=el('div','','stepper');
    const step=(label,delta,name)=>{const b=el('button',label);b.type='button';b.setAttribute('aria-label',name+' '+p.name);
-    b.addEventListener('click',()=>{const next=Math.min(1000,Math.max(0,(Number(qty.value)||0)+delta));qty.value=String(next);mark();});return b;};
+    b.addEventListener('click',()=>{const next=Math.min(20,Math.max(0,(Number(qty.value)||0)+delta));qty.value=String(next);mark();});return b;};
    const mark=()=>{row.dataset.selected=String(Number(qty.value)>0);updateDraftTotal();};
    qty.addEventListener('input',mark);
    stepper.append(step('−',-1,'Togli uno:'),qty,step('+',1,'Aggiungi uno:'));
@@ -325,9 +325,11 @@ export function initializeGroupDrafts(client){
   const items=[];
   for(const n of productsPanel.querySelectorAll('input[data-product-id]')){
    const q=Number(n.value);
-   if(!Number.isSafeInteger(q)||q<0||q>1000)throw new Error('Quantità non valida.');
+   if(!Number.isSafeInteger(q)||q<0)throw new Error('Quantità non valida.');
+   if(q>20)throw new Error('Al massimo 20 pezzi dello stesso prodotto per persona.');
    if(q>0)items.push({product_id:n.dataset.productId,quantity:q});
   }
+  if(items.reduce((n,x)=>n+x.quantity,0)>30)throw new Error('Al massimo 30 pezzi per persona nel gruppo.');
   return items;
  }
  const normalizeCart=rows=>JSON.stringify([...rows].sort((a,b)=>a.product_id.localeCompare(b.product_id)));

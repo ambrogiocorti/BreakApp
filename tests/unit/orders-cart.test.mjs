@@ -22,3 +22,12 @@ test('un prezzo non valido o prodotto disattivato blocca checkout',()=>{
  assert.throws(()=>cartSummary([{product_id:a,quantity:1}],[{...products[0],is_active:false}]));
  assert.throws(()=>cartSummary([{product_id:b,quantity:1}],products.slice(0,1)));
 });
+test('limiti anti ordine-scherzo: 20 pezzi per prodotto e 30 per ordine, come il database',()=>{
+ assert.equal(cartAdd([],a,20)[0].quantity,20);
+ assert.throws(()=>cartAdd([{product_id:a,quantity:20}],a,1),/20 pezzi/);
+ assert.throws(()=>cartSetQuantity([],a,21),/20 pezzi/);
+ assert.throws(()=>cartAdd([{product_id:a,quantity:20}],b,11),/30 pezzi/);
+ assert.equal(cartSetQuantity([{product_id:a,quantity:20}],b,10).length,2);
+ assert.equal(cartSetQuantity([{product_id:a,quantity:20},{product_id:b,quantity:10}],a,5).length,2);
+ assert.equal(safeCartParse(JSON.stringify({bar_id:a,items:[{product_id:b,quantity:500}]}),a).length,0);
+});
