@@ -15,7 +15,7 @@ try{
    await page.getByRole('button',{name:'Aggiungi panino di prova'}).click();
    await page.locator('#cart-open').click();await page.locator('#cart-checkout').waitFor({state:'visible'});
    await page.waitForFunction(()=>!document.getElementById('cart-checkout').disabled);
-   await page.locator('#cart-checkout').click();await page.locator('#order-next').click();
+   await page.locator('#cart-checkout').click();
    assert.equal(await page.getByLabel('Codice sconto',{exact:true}).isVisible(),false);
    await page.getByText('Hai un codice sconto?').click();await page.getByLabel('Codice sconto',{exact:true}).fill('SCUOLA');
    await page.getByRole('button',{name:'Conferma prenotazione'}).click();
@@ -26,7 +26,6 @@ try{
    await page.waitForFunction(()=>window.fixture.cleared.includes(17));
    assert.equal(await page.evaluate(()=>window.fixture.calls.some(x=>x.name==='submit_promoted_order')),false);
    await page.locator('#cart-open').click();await page.locator('#cart-checkout').click();
-   await page.locator('#order-next').click();
    await page.getByRole('button',{name:'Conferma prenotazione'}).click();
    await page.waitForFunction(()=>window.fixture.watch!==null);await page.evaluate(()=>window.fixture.position(35));
    await page.waitForFunction(()=>window.fixture.calls.some(x=>x.name==='submit_promoted_order'));
@@ -35,7 +34,7 @@ try{
    assert.equal(order.args.p_items[0].quantity,1);
    await page.locator('#order-stepper').waitFor({state:'hidden'});
    await page.getByRole('button',{name:'Aggiungi panino di prova'}).click();
-   await page.locator('#cart-open').click();await page.locator('#cart-checkout').click();await page.locator('#order-next').click();
+   await page.locator('#cart-open').click();await page.locator('#cart-checkout').click();
    await page.getByRole('button',{name:'Conferma prenotazione'}).click();
    await page.waitForFunction(()=>window.fixture.watch!==null);
    await page.evaluate(()=>window.fixture.logout());

@@ -44,15 +44,12 @@ export function initializeOrders(client) {
   const cartLines=document.querySelector('#cart-lines');
   const cartMessage=document.querySelector('#cart-feedback');
   const stepper=document.querySelector('#order-stepper');
-  const stepLabel=document.querySelector('#order-step-label');
   const slotSelect=document.querySelector('#order-window');
   const checkoutFeedback=document.querySelector('#order-checkout-feedback');
   const checkoutReview=document.querySelector('#order-review');
-  const orderNext=document.querySelector('#order-next');
-  const orderBack=document.querySelector('#order-back');
   const orderSubmit=document.querySelector('#order-submit');
   let user=null, context={schoolId:'',barId:'',products:[]}, cart=[], product=null;
-  let step=2,windows=[], enabled=false, requestKey=null, staffSchools=[],version=0,locationAbort=null;
+  let windows=[], enabled=false, requestKey=null, staffSchools=[],version=0,locationAbort=null;
   let staffOrders=[],baristaSchools=[];
   let staffContextSchool=null;
   let staffFetchSequence=0,staffAuthVersion=0;
@@ -402,7 +399,7 @@ export function initializeOrders(client) {
   coupon.id='order-coupon';coupon.maxLength=32;coupon.placeholder='Inserisci un codice sconto';
   couponLabel.append(coupon);
   couponDisclosure.append(elem('summary','Hai un codice sconto?'),couponLabel);
-  checkoutReview.parentElement.insertBefore(couponDisclosure,checkoutReview);
+  checkoutReview.after(couponDisclosure);
   const favorite=elem('button','Aggiungi ai preferiti','button button-outline button-small');favorite.type='button';productDialog.append(favorite);
   const favoriteStatus=elem('p');favoriteStatus.setAttribute('role','status');productDialog.append(favoriteStatus);
   const favoritesBox=elem('section','','panel favorites-card');favoritesBox.setAttribute('aria-label','Preferiti');section.append(favoritesBox);
@@ -616,42 +613,36 @@ export function initializeOrders(client) {
       slotOptions.append(option);
     }
   }
-  function drawStep(){
-    stepLabel.textContent=step===2?'Passaggio 1 di 2':'Passaggio 2 di 2';
-    document.querySelector('#stepper-title').textContent=step===2?'Quando ritiri?':'Controlla e conferma';
-    [...stepper.querySelectorAll('[data-step]')].forEach(x=>x.hidden=Number(x.dataset.step)!==step);
-    couponDisclosure.hidden=step!==4;
-    orderBack.hidden=step===2;orderNext.hidden=step===4;orderSubmit.hidden=step!==4;
-    if(step===2)renderSlotOptions();
-    if(step===4){
-      const selected=windows.find(w=>w.id===slotSelect.value);
-      const s=total();
-      const lines=elem('ul','','review-list');
-      for(const line of s.lines){const li=elem('li');li.append(elem('span',line.quantity+'× '+line.name),elem('span',formatEuro(line.subtotalCents)));lines.append(li);}
-      const facts=elem('dl','','review-facts');
-      for(const [term,value] of [['Ritiro',selected?windowLabel(selected):'Non selezionato'],['Pagamento','Al banco, in contanti o POS']]){
-        const row=elem('div');row.append(elem('dt',term),elem('dd',value));facts.append(row);
-      }
-      const totalRow=elem('div','','review-total');
-      const label=elem('span','Totale');label.append(elem('small','Il bar conferma prezzi e disponibilità'));
-      totalRow.append(label,elem('strong',formatEuro(s.totalCents)));
-      checkoutReview.replaceChildren(lines,facts,totalRow);
-      showLocation(document.querySelector('#order-location'),'idle');
-    }
+  // Un solo passaggio: fascia (la prima libera è già scelta), riepilogo e conferma.
+  function drawReview(){
+    const s=total();
+    const lines=elem('ul','','review-list');
+    for(const line of s.lines){const li=elem('li');li.append(elem('span',line.quantity+'× '+line.name),elem('span',formatEuro(line.subtotalCents)));lines.append(li);}
+    const facts=elem('dl','','review-facts');
+    const row=elem('div');row.append(elem('dt','Pagamento'),elem('dd','Al banco, in contanti o POS'));facts.append(row);
+    const totalRow=elem('div','','review-total');
+    const label=elem('span','Totale');label.append(elem('small','Il bar conferma prezzi e disponibilità'));
+    totalRow.append(label,elem('strong',formatEuro(s.totalCents)));
+    checkoutReview.replaceChildren(lines,facts,totalRow);
+  }
+  function drawCheckout(){
+    if(!windows.some(w=>w.id===slotSelect.value))slotSelect.value=windows[0]?.id||'';
+    renderSlotOptions();drawReview();
+    const where=document.querySelector('#order-location');
+    showLocation(where,'idle');
+    // Il riquadro posizione compare solo se la scuola la richiede davvero.
+    where.hidden=true;
+    void schoolRequiresGeolocation(client,context.schoolId).then(required=>{where.hidden=!required;}).catch(()=>{where.hidden=false;});
   }
   document.querySelector('#cart-checkout').addEventListener('click',()=>{
     if(!enabled||!windows.length)return;
-    report(checkoutFeedback,'');cartDialog.close();step=2;drawStep();stepper.showModal();
+    report(checkoutFeedback,'');cartDialog.close();drawCheckout();stepper.showModal();
   });
-  orderNext.addEventListener('click',()=>{
-    if(step===2&&!slotSelect.value){report(checkoutFeedback,'Scegli una fascia.',true);return;}
-    if(step===2){report(checkoutFeedback,'');step=4;drawStep();}
-  });
-  orderBack.addEventListener('click',()=>{if(step===4){report(checkoutFeedback,'');step=2;drawStep();}});
   stepper.addEventListener('close',()=>{locationAbort?.abort();locationAbort=null;});
   orderSubmit.addEventListener('click',async()=>{
-    if(!user||!cart.length||!slotSelect.value||!enabled)return;
-    orderSubmit.disabled=true;orderBack.disabled=true;report(checkoutFeedback,'');
+    if(!user||!cart.length||!enabled)return;
+    if(!slotSelect.value){report(checkoutFeedback,'Scegli quando ritiri.',true);return;}
+    orderSubmit.disabled=true;report(checkoutFeedback,'');
     const where=document.querySelector('#order-location');
     showLocation(where,'pending');
     const controller=new AbortController();locationAbort=controller;
@@ -659,11 +650,12 @@ export function initializeOrders(client) {
       let loc=null;
       const requireGPS=await schoolRequiresGeolocation(client,context.schoolId);
       if(requireGPS){
+        where.hidden=false;
         try{loc=await positionOnce(controller.signal,await schoolAccuracyLimit(client,context.schoolId));}
         catch(error){const key=error.name!=='AbortError'&&locationProblem(error);if(key){showLocation(where,key,{detail:error.message});return;}throw error;}
       }
       if(!stepper.open)return;
-      showLocation(where,'ok',{detail:requireGPS?'Posizione verificata. Invio della prenotazione…':'La scuola non richiede la posizione. Invio della prenotazione…'});
+      where.hidden=false;showLocation(where,'ok',{detail:requireGPS?'Posizione verificata. Invio della prenotazione…':'Invio della prenotazione…'});
       requestKey??=crypto.randomUUID();
       const {data,error}=await client.rpc('submit_promoted_order',{
         p_bar:context.barId,p_window:slotSelect.value,p_items:toRpcItems(cart),
@@ -677,7 +669,7 @@ export function initializeOrders(client) {
       await loadOrders();location.hash='orders';
       report(feedback,'Prenotazione confermata. Mostra il QR al bar quando l’ordine è pronto.');
     } catch(err){if(err.name!=='AbortError'){showLocation(where,'idle');report(checkoutFeedback,err.message||'Ordine non riuscito.',true);}}
-    finally{if(locationAbort===controller)locationAbort=null;orderSubmit.disabled=false;orderBack.disabled=false;}
+    finally{if(locationAbort===controller)locationAbort=null;orderSubmit.disabled=false;}
   });
   async function loadOrders(){
     if(!user)return;
