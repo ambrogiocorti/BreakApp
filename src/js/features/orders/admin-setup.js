@@ -1,6 +1,6 @@
 import { getAdminSchools } from '../catalog/utils.js';
 import { accuratePosition } from '../../core/geolocation.js';
-import { romeToday } from '../../core/pickup-time.js';
+import { romeToday, isOpenWindow } from '../../core/pickup-time.js';
 
 // OpenStreetMap link to check the saved point; nothing is loaded in the page.
 export function mapLink(lat,lon){
@@ -115,7 +115,7 @@ export function initializeAdminOrderSetup(client) {
       });
       row.append(btn);slotList.append(row);
     }
-    if(!windows.length)slotList.append(make('p','Nessuna fascia configurata per il bar.'));
+    if(!windows.length)slotList.append(make('p','Nessuna fascia ancora aperta.'));
     productSelect.replaceChildren();
     for(const p of products)productSelect.add(new Option(p.name+(p.is_active?'':' · Nascosto'),p.id));
     stockList.replaceChildren();
@@ -144,7 +144,7 @@ export function initializeAdminOrderSetup(client) {
       tell('Configurazione operativa non disponibile: '+failure.message+' (verifica migrazione SQL 04).',true);
       return;
     }
-    windows=slots.data||[];products=pros.data||[];stock=availability.data||[];templates=Array.isArray(weekly.data)?weekly.data:[];
+    windows=(slots.data||[]).filter(w=>isOpenWindow(w));products=pros.data||[];stock=availability.data||[];templates=Array.isArray(weekly.data)?weekly.data:[];
     enableForms(true);render();tell('Configurazione del bar aggiornata.');
   }
   const mapAnchor=document.querySelector('#ops-map-link');
