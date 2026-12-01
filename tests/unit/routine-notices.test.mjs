@@ -36,3 +36,10 @@ test('database stops creating routine notices',()=>{
  assert.match(orders,/usefulNotices\(n\.data\)/);
  assert.match(orders,/\.is\('read_at',null\)/);
 });
+
+test('a refund made away from the counter tells the student what to do',()=>{
+ const sql=readFileSync(new URL('../../supabase/migrations/20261201150000_refund_notice_off_counter.sql',import.meta.url),'utf8');
+ assert.match(sql,/s\.actor_id = auth\.uid\(\) and s\.closed_at is null/,'counter = own open cash session');
+ assert.match(sql,/passa al banco a ritirare i contanti/);
+ assert.equal(isRoutineNotice(row('Il bar ti ha rimborsato un ordine già ritirato: passa al banco a ritirare i contanti. Importo: € 2,00.')),false);
+});
