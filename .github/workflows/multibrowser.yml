@@ -55,6 +55,8 @@ jobs:
         run: node tests/e2e/groups-status.mjs
       - name: Test booking and cancellable location request on three browsers
         run: node tests/e2e/checkout.mjs
+      - name: Test that closed pickup slots disappear, also from a page left open
+        run: node tests/e2e/closed-slots.mjs
       - name: Test guest creation, verified email binding and recovery controls on three browsers
         run: node tests/e2e/guest.mjs
       - name: Test workspace navigation, school directory and configuration on three browsers

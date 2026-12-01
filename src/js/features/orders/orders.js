@@ -541,9 +541,9 @@ export function initializeOrders(client) {
       changeCart(cartAdd(cart,product.id,q));productDialog.close();
     } catch(err){report(cartMessage,err.message,true);}
   });
-  document.querySelector('#cart-open').addEventListener('click',()=>{renderCart();cartDialog.showModal();});
+  document.querySelector('#cart-open').addEventListener('click',()=>{dropStartedWindows();renderCart();cartDialog.showModal();});
   async function fetchWindows(){
-    const seq=++version;
+    const seq=++version,chosen=slotSelect.value;
     enabled=false;windows=[];slotSelect.replaceChildren();
     const banner=document.querySelector('#menu-service-alert');
     banner.hidden=true;banner.replaceChildren();
@@ -578,6 +578,7 @@ export function initializeOrders(client) {
     windows=paused?[]:valid;
     enabled=!paused && windows.length>0;
     windows.forEach(w=>slotSelect.add(new Option(windowLabel(w),w.id)));
+    if(windows.some(w=>w.id===chosen))slotSelect.value=chosen;
     renderSlotOptions();
     if(paused){
       banner.hidden=false;
@@ -593,6 +594,26 @@ export function initializeOrders(client) {
   }
   window.addEventListener('breakapp:service-changed',event=>{
     if(event.detail?.barId===context.barId && user)void fetchWindows();
+  });
+  // The list is loaded once, but the page can stay open for hours: a slot that
+  // has started must leave the picker right away, without a reload.
+  function dropStartedWindows(){
+    const open=windows.filter(w=>isUpcomingWindow(w));
+    if(open.length===windows.length)return;
+    windows=open;
+    for(const option of [...slotSelect.options])if(!open.some(w=>w.id===option.value))option.remove();
+    if(!open.some(w=>w.id===slotSelect.value))slotSelect.value=open[0]?.id||'';
+    renderSlotOptions();
+    if(!open.length){
+      enabled=false;
+      if(stepper.open)report(checkoutFeedback,'Le fasce di ritiro disponibili si sono chiuse.',true);
+      void fetchWindows();
+    }
+    if(cartDialog.open)renderCart();
+  }
+  setInterval(()=>{if(user&&windows.length)dropStartedWindows();},15000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'&&user&&context.barId)void fetchWindows();
   });
   // Visible slot picker; the native select stays the source of truth.
   const slotOptions=elem('div','','slot-options');slotOptions.setAttribute('role','radiogroup');
@@ -635,11 +656,13 @@ export function initializeOrders(client) {
     void schoolRequiresGeolocation(client,context.schoolId).then(required=>{where.hidden=!required;}).catch(()=>{where.hidden=false;});
   }
   document.querySelector('#cart-checkout').addEventListener('click',()=>{
+    dropStartedWindows();
     if(!enabled||!windows.length)return;
     report(checkoutFeedback,'');cartDialog.close();drawCheckout();stepper.showModal();
   });
   stepper.addEventListener('close',()=>{locationAbort?.abort();locationAbort=null;});
   orderSubmit.addEventListener('click',async()=>{
+    dropStartedWindows();
     if(!user||!cart.length||!enabled)return;
     if(!slotSelect.value){report(checkoutFeedback,'Scegli quando ritiri.',true);return;}
     orderSubmit.disabled=true;report(checkoutFeedback,'');
