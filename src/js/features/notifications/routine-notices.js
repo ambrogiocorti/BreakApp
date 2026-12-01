@@ -8,7 +8,9 @@ const ROUTINE_PREFIXES=[
  'Richiesta inviata: attende approvazione',
  'Rimborso richiesto:',
  'Pagamento con carta annullato al banco',
- 'Cambio registrato al banco'
+ 'Cambio registrato al banco',
+ // Annullato dalla persona stessa: lo ha appena fatto, Ordini lo mostra.
+ 'Ordine annullato: Annullato dal cliente'
 ];
 const STATUS_UPDATE=/^Ordine #\d+: stato aggiornato a /;
 

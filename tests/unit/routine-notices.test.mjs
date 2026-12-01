@@ -12,6 +12,7 @@ test('routine order notices are hidden, useful ones stay',()=>{
   'Ordine confermato. Controlla in app la fascia di ritiro e il saldo.',
   'Rimborso richiesto: importi online in elaborazione ai pagatori originali; eventuali contanti devono essere restituiti fisicamente.',
   'Pagamento con carta annullato al banco: hai pagato direttamente al bar.'
+ ,'Ordine annullato: Annullato dal cliente entro il termine. Eventuali rimborsi sono in elaborazione verso i pagatori originali.'
  ])assert.equal(isRoutineNotice(row(m)),true,m);
  for(const m of [
   'Ordine annullato: chiusura straordinaria. Eventuali rimborsi sono in elaborazione verso i pagatori originali.',
@@ -23,6 +24,9 @@ test('routine order notices are hidden, useful ones stay',()=>{
 });
 
 test('database stops creating routine notices',()=>{
+ const live=readFileSync(new URL('../../supabase/migrations/20261130200000_quiet_routine_notices_live.sql',import.meta.url),'utf8');
+ assert.match(live,/drop trigger if exists orders_notify_state on public\.orders/);
+ assert.match(live,/p_kind='individual' and p_message like 'Ordine annullato: Annullato dal cliente%'/);
  const sql=readFileSync(new URL('../../supabase/migrations/20261114120000_quiet_routine_notices.sql',import.meta.url),'utf8');
  assert.match(sql,/drop trigger if exists orders_notify_state on public\.orders/);
  assert.match(sql,/drop trigger if exists individual_booking_notice on public\.orders/);
@@ -30,4 +34,5 @@ test('database stops creating routine notices',()=>{
  assert.match(sql,/'Pagamento con carta annullato al banco%'/);
  const orders=readFileSync(new URL('../../src/js/features/orders/orders.js',import.meta.url),'utf8');
  assert.match(orders,/usefulNotices\(n\.data\)/);
+ assert.match(orders,/\.is\('read_at',null\)/);
 });

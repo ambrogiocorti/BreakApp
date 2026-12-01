@@ -668,9 +668,25 @@ export function initializeOrders(client) {
       changeCart([]);requestKey=null;coupon.value='';stepper.close();
       await loadOrders();location.hash='orders';
       report(feedback,'Prenotazione confermata. Mostra il QR al bar quando l’ordine è pronto.');
+      window.dispatchEvent(new CustomEvent('breakapp:order-placed'));
     } catch(err){if(err.name!=='AbortError'){showLocation(where,'idle');report(checkoutFeedback,err.message||'Ordine non riuscito.',true);}}
     finally{if(locationAbort===controller)locationAbort=null;orderSubmit.disabled=false;}
   });
+  // Read only once the person actually has the Orders page in front of them.
+  let shownOrderNotices=[];
+  async function markShownNoticesRead(){
+    const section=document.querySelector('#orders');
+    if(!user||!shownOrderNotices.length||section?.hidden||document.visibilityState!=='visible')return;
+    const ids=shownOrderNotices;shownOrderNotices=[];
+    const {error}=await client.from('customer_notifications').update({read_at:new Date().toISOString()})
+      .eq('user_id',user.id).in('id',ids).is('read_at',null);
+    if(error){shownOrderNotices=ids;return;}
+    window.dispatchEvent(new CustomEvent('breakapp:notices-changed'));
+  }
+  const ordersSection=document.querySelector('#orders');
+  if(ordersSection)new MutationObserver(()=>{if(!ordersSection.hidden)void markShownNoticesRead();})
+    .observe(ordersSection,{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('visibilitychange',()=>void markShownNoticesRead());
   async function loadOrders(){
     if(!user)return;
     void loadFavorites();
@@ -691,7 +707,7 @@ export function initializeOrders(client) {
     const STEPS=[['confirmed','Confermato'],['preparing','Preparazione'],['ready','Pronto'],['delivered','Ritirato']];
     for(const o of data||[]){
       const box=elem('article','','order-card customer-order');
-      box.dataset.status=o.status;
+      box.dataset.status=o.status;box.dataset.orderId=o.id;box.tabIndex=-1;
       const head=elem('header','','order-card-head');
       head.append(elem('h3',`Ordine #${o.display_no}`),badge(orderStatusLabel(o.status),orderStatusTone(o.status)));
       box.append(head);
@@ -796,22 +812,24 @@ export function initializeOrders(client) {
       empty.append(elem('strong','Nessun ordine'),elem('p','Le prenotazioni che fai dal menu compaiono qui, con il QR per il ritiro.'),link);
       history.append(empty);
     }
-    const noticeArea=document.querySelector('#customer-service-notices');
-    if(noticeArea){
+    // Unread notices about an order sit on its card (annullato, spostato…),
+    // not in a second list. Seeing them here counts as reading them.
+    const orderIds=(data||[]).map(o=>o.id);
+    if(orderIds.length){
       const n=await client.from('customer_notifications')
-        .select('message,event_type,created_at,read_at')
-        .eq('user_id',user.id).order('created_at',{ascending:false}).limit(40);
-      noticeArea.replaceChildren();
-      const notices=n.error?[]:usefulNotices(n.data).slice(0,15);
-      if(notices.length){
-        const h=elem('h3','Avvisi sui tuoi ordini');
-        noticeArea.append(h);
-        notices.forEach(row=>{
-          const card=elem('div','','service-notice');
-          card.append(elem('strong',new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(row.created_at))),
-            elem('p',row.message));noticeArea.append(card);
-        });
+        .select('id,order_id,message,event_type,created_at,read_at')
+        .eq('user_id',user.id).in('order_id',orderIds).is('read_at',null)
+        .order('created_at',{ascending:false}).limit(40);
+      const latest=new Map();
+      for(const row of n.error?[]:usefulNotices(n.data))if(!latest.has(row.order_id))latest.set(row.order_id,row);
+      for(const [orderId,row] of latest){
+        const card=history.querySelector(`[data-order-id="${CSS.escape(orderId)}"]`);
+        if(!card)continue;
+        const note=elem('p',row.message,'order-notice');note.setAttribute('role','note');
+        card.querySelector('.order-card-head')?.after(note);
       }
+      shownOrderNotices=(n.data||[]).map(row=>row.id);
+      void markShownNoticesRead();
     }
     if(feedback.dataset.type!=='error'&&/^Caricamento/.test(feedback.textContent))report(feedback,'');
   }
