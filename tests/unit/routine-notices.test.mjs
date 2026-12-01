@@ -43,3 +43,12 @@ test('a refund made away from the counter tells the student what to do',()=>{
  assert.match(sql,/passa al banco a ritirare i contanti/);
  assert.equal(isRoutineNotice(row('Il bar ti ha rimborsato un ordine già ritirato: passa al banco a ritirare i contanti. Importo: € 2,00.')),false);
 });
+
+test('a bar closure tells every student of the school once',()=>{
+ const sql=readFileSync(new URL('../../supabase/migrations/20261201160000_closure_notice_to_students.sql',import.meta.url),'utf8');
+ assert.match(sql,/'school_announcement'/,'uses the school notice category (push switch «Avvisi della scuola»)');
+ assert.match(sql,/'closure:'\|\|v_id\|\|':'\|\|m\.user_id/,'one notice per closure and student');
+ assert.match(sql,/n\.message like 'Ordine annullato: Chiusura straordinaria:%'/,'no second notice to who lost an order');
+ assert.match(sql,/m\.user_id is distinct from auth\.uid\(\)/,'not to the person who closed the bar');
+ assert.equal(isRoutineNotice({event_type:'school_announcement',message:'Oggi il bar è chiuso tutto il giorno: sciopero.'}),false);
+});
