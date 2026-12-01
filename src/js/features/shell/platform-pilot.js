@@ -2,6 +2,7 @@ import {confirmDialog,promptDialog} from '../../core/dialog.js';
 import { parseWeeklyPeriods, formatWeeklyPeriods, WEEKDAY_LABELS } from '../operations/calendar-core.js';
 import { parseEuroToCents, formatEuro } from '../catalog/utils.js';
 import {createStaffDirectory} from '../operations/school-staff.js';
+import {isOpenWindow} from '../../core/pickup-time.js';
 
 const $=id=>document.getElementById(id);
 const textNode=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x;};
@@ -137,9 +138,9 @@ export function initializePlatformPilot(client){
  }
  function renderWindows(){
    windowsList.replaceChildren();
-   const sorted=windows.filter(w=>w.is_active)
+   const sorted=windows.filter(w=>w.is_active&&isOpenWindow(w))
      .sort((a,b)=>(a.service_date+a.starts_at).localeCompare(b.service_date+b.starts_at));
-   if(!sorted.length)windowsList.append(textNode('p','Nessuna fascia attiva configurata.'));
+   if(!sorted.length)windowsList.append(textNode('p','Nessuna fascia attiva ancora aperta.'));
    for(const w of sorted.slice(0,30))
      windowsList.append(textNode('div',
        w.service_date+' · '+w.starts_at.slice(0,5)+'–'+w.ends_at.slice(0,5),
@@ -223,7 +224,7 @@ export function initializePlatformPilot(client){
  }
  function renderReadiness(){
    readiness.replaceChildren();
-   const selected=school(),active=windows.filter(w=>w.is_active&&w.service_date>=todayRome());
+   const selected=school(),active=windows.filter(w=>w.is_active&&isOpenWindow(w));
    const periods=hours.length,source=products.filter(p=>p.is_active);
    const hasStock=active.some(w=>stocks.some(s=>s.service_date===w.service_date&&
      source.some(p=>p.id===s.product_id)));

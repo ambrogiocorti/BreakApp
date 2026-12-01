@@ -54,7 +54,7 @@ export function initializeOrders(client) {
   let staffContextSchool=null;
   let staffFetchSequence=0,staffAuthVersion=0;
   const STAFF_PAGE_SIZE=250,STAFF_MAX_PAGES=8;
-  const STAFF_FIELDS='id,school_id,bar_id,display_no,status,payment_status,payment_method,total_cents,pickup_windows(service_date,starts_at),order_items(product_id,product_name,quantity,unit_cents)';
+  const STAFF_FIELDS='id,school_id,bar_id,display_no,status,payment_status,payment_method,total_cents,pickup_windows(service_date,starts_at,ends_at),order_items(product_id,product_name,quantity,unit_cents)';
   let staffChannels=[],staffFallbackTimer=null,staffDebounceTimer=null;
   function stopStaffFeed(){
     clearInterval(staffFallbackTimer);

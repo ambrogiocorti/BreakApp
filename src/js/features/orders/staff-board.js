@@ -2,6 +2,7 @@
  * Pure presentation helpers for the school bar workbench.
  * No economic state changes or authorization decisions belong in this module.
  */
+import { isOpenWindow } from '../../core/pickup-time.js';
 export const ORDER_STATUS = Object.freeze({
   confirmed: { label: 'Da preparare', group: 'pending' },
   preparing: { label: 'In preparazione', group: 'preparing' },
@@ -40,9 +41,13 @@ export function slotLabel(order) {
   if(!parts)return 'Ritiro '+date+' · '+pickup.starts_at.slice(0,5);
   return windowLabel({service_date:date,starts_at:pickup.starts_at});
 }
-export function availableSlots(orders) {
+// A slot is offered in the filter while it is still open, or while it still
+// has orders to handle: once it closes with nothing left, it disappears.
+export function availableSlots(orders,now=new Date()) {
   const m=new Map();
   for(const order of orders||[]) {
+    const pickup=order.pickup_windows;
+    if(pickup?.ends_at&&!isOpenWindow(pickup,now)&&orderStatusGroup(order.status)==='closed')continue;
     const key=slotKey(order);
     if(!m.has(key))m.set(key,slotLabel(order));
   }

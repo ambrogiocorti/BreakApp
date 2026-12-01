@@ -52,3 +52,13 @@ test('board search matches order number or item without changing server data',()
   assert.equal(boardOrders(orders,{search:'123'})[0].orders.length,1);
   assert.equal(boardOrders(orders,{search:'panino'})[2].orders.length,1);
 });
+test('a closed slot leaves the filter once nothing is left to handle',()=>{
+  // 14:30 in Rome on 30 November (CET = UTC+1).
+  const now=new Date('2026-11-30T13:30:00Z');
+  const win=(status,n,start,end)=>({id:String(n),display_no:n,status,
+    pickup_windows:{service_date:'2026-11-30',starts_at:start,ends_at:end},order_items:[]});
+  const orders=[win('delivered',1,'09:40:00','09:50:00'),win('no_show',2,'11:40:00','12:00:00'),
+    win('ready',3,'11:40:00','12:00:00'),win('confirmed',4,'14:50:00','16:00:00')];
+  assert.deepEqual(availableSlots(orders,now).map(x=>x.key),['2026-11-30|11:40','2026-11-30|14:50']);
+  assert.deepEqual(availableSlots(orders.slice(0,2),now),[]);
+});

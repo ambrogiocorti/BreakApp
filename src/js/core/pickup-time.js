@@ -16,3 +16,13 @@ export function isUpcomingWindow(window,now=new Date()){
   const start=raw.length===5?raw+':00':raw;
   return window.service_date>date||(window.service_date===date&&start>time);
 }
+// A window is still open until it ends. Lists for staff and admins hide a
+// window as soon as it closes; booking pickers keep the stricter
+// isUpcomingWindow rule (selectable only until the window starts).
+function clock(value){const raw=String(value||'').slice(0,8);return raw.length===5?raw+':00':raw;}
+export function isOpenWindow(window,now=new Date()){
+  if(!window?.service_date||!window?.starts_at)return false;
+  const {date,time}=romeParts(now);
+  const end=clock(window.ends_at||window.starts_at);
+  return window.service_date>date||(window.service_date===date&&end>time);
+}
