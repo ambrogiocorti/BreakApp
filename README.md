@@ -4,7 +4,7 @@ PWA multitenant per bar scolastici, con HTML/CSS/JavaScript ES, Supabase e Strip
 
 [Sito di test GitHub Pages](https://ambrogiocorti.github.io/BreakApp/). Per ora il progetto usa GitHub Pages per la pubblicazione; un eventuale dominio personalizzato sarà configurato separatamente.
 
-Per presentare il percorso cliente, nel sito di test scegli la scuola **DEMO BreakApp - solo ordini di prova** e accedi come ospite con dati fittizi. Sono disponibili due prodotti dimostrativi e fasce dal 5 all'11 novembre 2026. Un collaudo browser ha creato e annullato un ordine usando coordinate simulate; con preparazione attiva è stato verificato anche il rilascio delle scorte demo. La conferma ordinaria richiede la posizione vicino alle coordinate configurate. La demo non ha un merchant Stripe associato e non va usata per vendite o pagamenti reali.
+La piattaforma ospita una sola scuola attiva: **ITSOS Marie Curie** (Phil Bar, Cernusco sul Naviglio). La scuola dimostrativa DEMO e le altre scuole di prova sono state archiviate il 9 dicembre 2026: restano nel database come sospese, ma non compaiono più agli utenti. Per presentare il percorso cliente usa l'ITSOS con un account o un accesso ospite di prova, senza pagamenti reali.
 
 ## Avvio
 
