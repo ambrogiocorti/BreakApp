@@ -100,4 +100,4 @@ Dopo l'associazione (sezione 3) non serve più impostare a mano `charges_enabled
 
 Prerequisito da fare una volta nella dashboard Stripe TEST: nell'endpoint webhook attivo aggiungere l'evento **`account.updated`** per gli **account collegati** (Connect). Senza questa iscrizione lo stato resta quello registrato in precedenza.
 
-Per la scuola DEMO serve un account Connect TEST **separato**: non riutilizzare quello di ITSOS Marie Curie.
+Ogni scuola ha un proprio account Connect: non riutilizzare quello di ITSOS Marie Curie per un'altra scuola. (La scuola DEMO è stata cancellata il 9/12/2026.)
