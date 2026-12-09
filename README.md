@@ -4,7 +4,7 @@ PWA multitenant per bar scolastici, con HTML/CSS/JavaScript ES, Supabase e Strip
 
 [Sito di test GitHub Pages](https://ambrogiocorti.github.io/BreakApp/). Per ora il progetto usa GitHub Pages per la pubblicazione; un eventuale dominio personalizzato sarà configurato separatamente.
 
-La piattaforma ospita una sola scuola attiva: **ITSOS Marie Curie** (Phil Bar, Cernusco sul Naviglio). La scuola dimostrativa DEMO e le altre scuole di prova sono state archiviate il 9 dicembre 2026: restano nel database come sospese, ma non compaiono più agli utenti. Per presentare il percorso cliente usa l'ITSOS con un account o un accesso ospite di prova, senza pagamenti reali.
+La piattaforma ospita una sola scuola attiva: **ITSOS Marie Curie** (Phil Bar, Cernusco sul Naviglio). La scuola dimostrativa DEMO e le altre scuole di prova sono state cancellate dal database il 9 dicembre 2026, insieme ai loro account di prova. Per presentare il percorso cliente usa l'ITSOS con un account o un accesso ospite di prova, senza pagamenti reali.
 
 ## Avvio
 
