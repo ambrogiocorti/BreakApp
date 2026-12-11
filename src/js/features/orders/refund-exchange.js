@@ -2,7 +2,7 @@
 // Il cliente sceglie: i soldi indietro oppure un altro prodotto.
 // I soldi tornano come sono stati pagati: la parte online con un rimborso
 // Stripe sulla carta, la parte in contanti o POS in contanti al banco, che il
-// barista registra subito nel turno di cassa (niente pagina a parte).
+// barista registra subito nel turno di cassa; l'Admin con 2FA registra nel registro finanziario anche a cassa chiusa.
 import { formatEuro } from '../catalog/utils.js';
 
 export const REFUND_REASONS=Object.freeze([
