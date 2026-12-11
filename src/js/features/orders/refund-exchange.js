@@ -61,7 +61,7 @@ export async function returnCashNow(client,orderId,reason){
 
 export function cashOutcomeText({returned,pending,problem}){
   const parts=[];
-  if(returned>0)parts.push('Restituzione di '+formatEuro(returned)+' registrata in cassa.');
+  if(returned>0)parts.push('Restituzione di '+formatEuro(returned)+' registrata nel registro finanziario.');
   if(pending>0||pending===null){
     parts.push(/turno di cassa/i.test(problem||'')
       ?'Contanti non registrati: apri il turno di cassa, poi registrali da «Restituzioni da registrare».'
