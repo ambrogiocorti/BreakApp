@@ -50,7 +50,7 @@ export function initializeOrders(client) {
   const orderSubmit=document.querySelector('#order-submit');
   let user=null, context={schoolId:'',barId:'',products:[]}, cart=[], product=null;
   let windows=[], enabled=false, requestKey=null, staffSchools=[],version=0,locationAbort=null;
-  let staffOrders=[],baristaSchools=[];
+  let staffOrders=[],baristaSchools=[],adminSchools=[];
   let staffContextSchool=null;
   let staffFetchSequence=0,staffAuthVersion=0;
   const STAFF_PAGE_SIZE=250,STAFF_MAX_PAGES=8;
@@ -139,6 +139,8 @@ export function initializeOrders(client) {
     cashShiftHelp.hidden=true;cashGoCash.hidden=true;cashReturnSubmit.disabled=false;
   });
   async function checkCashRefundShift(obligation,barId){
+    // Admin scuola con 2FA registra la restituzione fuori turno: non deve aprire la cassa.
+    if(adminIn(obligation.school_id))return;
     const actor=user?.id;
     const {data,error}=await client.rpc('cash_workspace',{p_school:obligation.school_id});
     if(!cashReturnDialog.open||selectedCashRefund?.id!==obligation.id||user?.id!==actor)return;
@@ -170,7 +172,7 @@ export function initializeOrders(client) {
       if(error)throw error;
       if(user?.id!==actor)return;
       cashReturnDialog.close();
-      report(staffFeedback,'Restituzione di '+formatEuro(obligation.amount_cents)+' registrata in cassa.');
+      report(staffFeedback,'Restituzione di '+formatEuro(obligation.amount_cents)+' registrata nel registro finanziario.');
       await fetchStaffOrders();
     }catch(error){
       if(user?.id===actor){
@@ -189,6 +191,7 @@ export function initializeOrders(client) {
   const cashToggle=document.querySelector('#staff-cash-toggle');
   let cashState={school:null,bar:null,session:null,checked:false};
   const baristaIn=schoolId=>baristaSchools.includes(schoolId);
+  const adminIn=schoolId=>adminSchools.includes(schoolId);
   async function refreshCashState(){
     const school=staffContextSchool&&staffSchools.includes(staffContextSchool)?staffContextSchool:staffSchools[0];
     if(!user||!school||!baristaIn(school)){cashToggle.hidden=true;cashState={school:null,bar:null,session:null,checked:false};return;}
@@ -251,11 +254,13 @@ export function initializeOrders(client) {
     const exchange=refundMode()==='exchange';
     exchangeFields.hidden=!exchange;
     // Cassa chiusa: si apre nello stesso tocco, con il fondo scritto qui.
-    refundDrawer.hidden=!(refundSession===null&&baristaIn(o.school_id));
+    refundDrawer.hidden=!(refundSession===null&&baristaIn(o.school_id)&&!adminIn(o.school_id));
     if(!exchange){
-      refundHow.textContent=baristaIn(o.school_id)
-        ?'I soldi tornano come sono stati pagati: quelli con carta tornano sulla carta, quelli in contanti o POS li dai tu in contanti e batti il reso.'
-        :'I soldi tornano come sono stati pagati. I contanti al cliente li dà e li registra un barista con la cassa aperta.';
+      refundHow.textContent=adminIn(o.school_id)
+        ?'I pagamenti online tornano ai pagatori originali. Se ci sono contanti, consegnali fisicamente al cliente: BreakApp li registra nel registro finanziario anche con la cassa chiusa.'
+        :baristaIn(o.school_id)
+          ?'I soldi tornano come sono stati pagati: quelli con carta tornano sulla carta, quelli in contanti o POS li dai tu in contanti e batti il reso.'
+          :'I soldi tornano come sono stati pagati. I contanti al cliente li dà e li registra un barista con la cassa aperta.';
       refundReasonsTitle.textContent='Tocca il motivo: il rimborso parte subito';
       refundSubmit.textContent='Rimborsa';refundSubmit.className='button button-danger';
       return;
@@ -296,7 +301,7 @@ export function initializeOrders(client) {
     refundDialog.showModal();
     refundReasonList.querySelector('button')?.focus();
     // Controllo della cassa in sottofondo: se e' chiusa compare il fondo da usare.
-    if(baristaIn(o.school_id))void ownCashSession(client,o.school_id,o.bar_id,user.id).then(found=>{
+    if(baristaIn(o.school_id)&&!adminIn(o.school_id))void ownCashSession(client,o.school_id,o.bar_id,user.id).then(found=>{
       if(selectedRefund?.id!==o.id)return;
       refundSession=found.error?undefined:found.id;syncRefundForm();
     });
@@ -336,7 +341,7 @@ export function initializeOrders(client) {
     setRefundBusy(true);
     try{
       // Cassa prima di tutto: senza turno aperto i contanti resterebbero da registrare.
-      if(refundSession===null&&baristaIn(o.school_id)){
+      if(refundSession===null&&baristaIn(o.school_id)&&!adminIn(o.school_id)){
         report(refundFeedback,'Apro la cassa…');
         refundSession=await ensureCashSession(o.school_id,o.bar_id,refundOpening.value.trim()||'0');
       }
@@ -354,7 +359,7 @@ export function initializeOrders(client) {
       stripeRefundKeys.delete(o.id);
       const parts=[];
       if(online.length)parts.push('Sulla carta torna '+formatEuro(online.reduce((n,x)=>n+Number(x.amount_cents||0),0))+': il cliente lo vede in pochi giorni.');
-      if(cash>0)parts.push(baristaIn(o.school_id)?await giveBackCash(o,reason):'Contanti da dare: '+formatEuro(cash)+'. Li registra un barista con la cassa aperta.');
+      if(cash>0)parts.push((baristaIn(o.school_id)||adminIn(o.school_id))?await giveBackCash(o,reason):'Contanti da dare: '+formatEuro(cash)+'. Li registra un barista con la cassa aperta.');
       refundBusy=false;refundDialog.close();
       report(staffFeedback,'#'+o.display_no+' rimborsato. '+parts.join(' '));
       await fetchStaffOrders();
@@ -1267,6 +1272,8 @@ export function initializeOrders(client) {
         (r.role_code==='school_admin'&&adminVerified))
     ).map(m=>m.school_id))];
     baristaSchools=[...new Set((data||[]).filter(m=>(m.role_assignments||[]).some(r=>r.role_code==='bartender')).map(m=>m.school_id))];
+    adminSchools=[...new Set((data||[]).filter(m=>adminVerified&&
+      (m.role_assignments||[]).some(r=>r.role_code==='school_admin')).map(m=>m.school_id))];
     staffPanel.hidden=!staffSchools.length;
     if(staffSchools.length){
       await fetchStaffOrders();
@@ -1323,7 +1330,7 @@ export function initializeOrders(client) {
       if(cartDialog.open)cartDialog.close();
       if(stepper.open)stepper.close();
       stopStaffFeed();staffFetchSequence++;staffAuthVersion++;
-      staffSchools=[];baristaSchools=[];staffOrders=[];updateSlotFilter();drawStaff();
+      staffSchools=[];baristaSchools=[];adminSchools=[];staffOrders=[];updateSlotFilter();drawStaff();
       for(const [,tap] of pendingTaps)clearTimeout(tap.timer);pendingTaps.clear();
       if(refundDialog.open)refundDialog.close();
       if(cashReturnDialog.open)cashReturnDialog.close();
