@@ -2,7 +2,7 @@
 // Il cliente sceglie: i soldi indietro oppure un altro prodotto.
 // I soldi tornano come sono stati pagati: la parte online con un rimborso
 // Stripe sulla carta, la parte in contanti o POS in contanti al banco, che il
-// barista registra subito nel turno di cassa (niente pagina a parte).
+// barista registra subito nel turno di cassa; l'Admin con 2FA registra nel registro finanziario anche a cassa chiusa.
 import { formatEuro } from '../catalog/utils.js';
 
 export const REFUND_REASONS=Object.freeze([
@@ -61,7 +61,7 @@ export async function returnCashNow(client,orderId,reason){
 
 export function cashOutcomeText({returned,pending,problem}){
   const parts=[];
-  if(returned>0)parts.push('Restituzione di '+formatEuro(returned)+' registrata in cassa.');
+  if(returned>0)parts.push('Restituzione di '+formatEuro(returned)+' registrata nel registro finanziario.');
   if(pending>0||pending===null){
     parts.push(/turno di cassa/i.test(problem||'')
       ?'Contanti non registrati: apri il turno di cassa, poi registrali da «Restituzioni da registrare».'

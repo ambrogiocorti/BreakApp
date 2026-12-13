@@ -20,7 +20,7 @@ export function initializeCashWorkspace(client,terminal){
    ?'Turno aperto · Fondo '+money(session.opening_cents)+' · Cassa attesa '+money(session.current_expected_cents)
    :admin?'Verifica le chiusure e inserisci eventuali rettifiche motivate.':'Nessun tuo turno aperto per questo bar.';
   $('cash-unassigned').textContent=Number(snapshot?.unassigned_cents)
-   ?'Incassi senza turno associato: '+money(snapshot.unassigned_cents)+'. Verifica il registro prima del conteggio.':'';
+   ?'Saldo netto dei movimenti senza turno associato: '+money(snapshot.unassigned_cents)+'. Include eventuali rimborsi Admin registrati a cassa chiusa. Verifica il registro prima del conteggio.':'';
   const history=$('cash-history'),select=$('cash-adjust-session');history.replaceChildren();select.replaceChildren();
   for(const s of snapshot?.sessions||[]){
    const row=el('article','','pilot-card');
