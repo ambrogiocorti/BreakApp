@@ -45,7 +45,7 @@ const SCREENS = Object.freeze({
   ['staff-orders-section','Banco','ClipboardList'],
   ['workflow-center','Richieste','ShieldCheck'],
   ['bar-operations','Servizio e orari','CalendarDays','Servizio'],
-  ['cash-workspace','Cassa e turni','Receipt','Cassa'],
+  ['cash-workspace','Cassa','Receipt','Cassa'],
   ['offline-terminal','Terminale offline','CloudOff','Offline'],
   ['support-center','Assistenza','MessageSquareText'],
   ['accesso','Profilo','UserRound']
@@ -132,7 +132,7 @@ const PAGE_NOTES=Object.freeze({
  'school-staff':'Baristi e magazzinieri della scuola, anche prima del primo accesso.',
  'school-promotions':'Coupon e bundle per i bar della scuola.',
  'bar-operations':'Pausa, orari settimanali e chiusure.',
- 'cash-workspace':'Apertura, movimenti e chiusura del turno.',
+ 'cash-workspace':'Apri la cassa, segna gli incassi, chiudi a fine turno.',
  'school-reports':'Riepiloghi per periodo ed esportazioni.',
  'offline-terminal':'Vendite e ritiri quando manca la rete.',
  'offline-review':'Operazioni registrate senza rete da verificare.',

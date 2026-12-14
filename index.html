@@ -303,23 +303,6 @@
           <p id="staff-cash-refunds-feedback" class="feedback" role="status" aria-live="polite"></p>
           <div id="staff-cash-refunds-list" class="row-list"></div>
         </section>
-        <details id="group-staff-panel" class="panel panel-disclosure" hidden>
-          <summary><span>Ordini di gruppo</span><small>Ritiro unico dal coordinatore</small></summary>
-          <div class="panel-body">
-            <p class="help">Consegna solo al coordinatore, con saldo a zero e tutti i prodotti pronti.</p>
-            <form id="group-staff-scan-form" class="inline-form">
-              <div class="field">
-                <label for="group-staff-token">Codice del gruppo</label>
-                <input id="group-staff-token" placeholder="Incolla il codice o scansiona il QR" required autocomplete="off" />
-              </div>
-              <button class="button button-primary" type="submit">Avvia il ritiro</button>
-            </form>
-            <p id="group-staff-feedback" class="feedback" role="status" aria-live="polite"></p>
-            <div class="block-head"><h3>Gruppi della scuola</h3><button class="button button-ghost button-small" type="button" id="group-staff-refresh">Aggiorna</button></div>
-            <div id="group-staff-list" class="row-list"></div>
-            <div id="group-staff-active" class="group-staff-active" hidden></div>
-          </div>
-        </details>
       </section>
 
       <section id="groups" class="groups-section" hidden aria-labelledby="groups-heading">
@@ -498,38 +481,62 @@
         </section>
       </section>
 
-      <section id="cash-workspace" class="cash-section" hidden aria-label="Cassa e turni">
+      <section id="cash-workspace" class="cash-section" hidden aria-label="Cassa">
         <div class="page-toolbar">
-          <div class="field field-inline"><label for="cash-bar">Bar</label><select id="cash-bar"></select></div>
+          <div class="field field-inline" id="cash-bar-field"><label for="cash-bar">Bar</label><select id="cash-bar"></select></div>
           <button type="button" id="cash-refresh" class="button button-ghost button-small">Aggiorna</button>
         </div>
-        <div class="cash-status" aria-live="polite">
-          <p id="cash-current" class="cash-current"></p>
+        <div class="cash-status">
           <p id="cash-unassigned" class="alert alert-warning" role="status"></p>
           <p id="cash-feedback" class="feedback" role="status" aria-live="polite"></p>
         </div>
-        <div class="cash-forms">
-          <form id="cash-open-form" class="panel form-stack"><h2>Apri il turno</h2>
-            <div class="field"><label for="cash-opening">Fondo cassa ricevuto (€)</label><input id="cash-opening" inputmode="decimal" required value="0,00" /></div>
-            <button type="submit" class="button button-primary">Apri il turno</button></form>
-          <form id="cash-movement-form" class="panel form-stack" hidden><h2>Movimento di contanti</h2>
-            <div class="field"><label for="cash-action">Tipo</label><select id="cash-action"><option value="withdrawal">Prelievo o uscita</option><option value="deposit">Versamento o entrata</option></select></div>
-            <div class="field"><label for="cash-amount">Importo (€)</label><input id="cash-amount" inputmode="decimal" required /></div>
-            <div class="field"><label for="cash-reason">Motivo</label><textarea id="cash-reason" minlength="10" maxlength="500" required rows="2"></textarea></div>
-            <button type="submit" class="button button-outline">Registra movimento</button></form>
-          <form id="cash-close-form" class="panel form-stack" hidden><h2>Chiudi il turno</h2>
-            <div class="field"><label for="cash-counted">Contanti contati (€)</label><input id="cash-counted" inputmode="decimal" required /></div>
-            <div class="field"><label for="cash-close-reason">Motivo <span class="optional">obbligatorio se c’è una differenza</span></label><textarea id="cash-close-reason" maxlength="500" rows="2"></textarea></div>
-            <button type="submit" class="button button-primary">Conferma chiusura</button></form>
-          <form id="cash-adjust-form" class="panel form-stack" hidden><h2>Rettifica una chiusura</h2>
-            <div class="field"><label for="cash-adjust-session">Chiusura</label><select id="cash-adjust-session" required></select></div>
-            <div class="field"><label for="cash-adjust-amount">Importo con segno (€)</label><input id="cash-adjust-amount" inputmode="decimal" required placeholder="-0,50" /></div>
-            <div class="field"><label for="cash-adjust-reason">Motivo</label><textarea id="cash-adjust-reason" required minlength="10" maxlength="500" rows="2"></textarea></div>
-            <button type="submit" class="button button-primary">Aggiungi rettifica</button></form>
+        <form id="cash-open-form" class="panel cash-open" hidden>
+          <h2>La cassa è chiusa</h2>
+          <div class="cash-open-row">
+            <div class="field"><label for="cash-opening">Fondo cassa (€)</label><input id="cash-opening" inputmode="decimal" autocomplete="off" required value="0,00" /></div>
+            <button type="submit" class="button button-primary button-large">Apri la cassa</button>
+          </div>
+        </form>
+        <div id="cash-till" class="cash-till" hidden>
+          <div class="cash-total" aria-live="polite">
+            <span class="cash-total-label">In cassa</span>
+            <strong id="cash-expected" class="cash-total-amount"></strong>
+            <span id="cash-since" class="cash-total-meta"></span>
+          </div>
+          <form id="cash-income-form" class="panel cash-income" autocomplete="off">
+            <label for="cash-income-amount" class="cash-income-label">Incasso in contanti</label>
+            <div class="cash-income-row">
+              <input id="cash-income-amount" class="cash-income-input" inputmode="decimal" placeholder="0,00" required aria-describedby="cash-income-help" />
+              <button type="submit" class="button button-primary button-large">Registra</button>
+            </div>
+            <div id="cash-quick" class="cash-quick" aria-label="Importi frequenti"></div>
+            <div id="cash-income-pending" class="ticket-undo cash-undo" hidden>
+              <span id="cash-income-pending-text" class="ticket-undo-text"></span>
+              <button type="button" id="cash-income-undo" class="button button-outline button-small ticket-undo-button">Annulla</button>
+            </div>
+            <p id="cash-income-help" class="help">Per le vendite senza app. Gli ordini dell’app entrano da soli quando tocchi «Contanti» al banco.</p>
+          </form>
+          <details id="cash-close-panel" class="panel panel-disclosure">
+            <summary><span>Chiudi la cassa</span><small>A fine turno</small></summary>
+            <form id="cash-close-form" class="panel-body form-stack">
+              <div class="field"><label for="cash-counted">Contanti contati (€)</label><input id="cash-counted" inputmode="decimal" autocomplete="off" required /></div>
+              <p id="cash-close-diff" class="cash-close-diff" aria-live="polite"></p>
+              <div id="cash-close-why" class="form-stack" hidden>
+                <div id="cash-close-chips" class="cash-chips" role="group" aria-label="Motivo della differenza"></div>
+                <div class="field"><label for="cash-close-reason">Motivo della differenza</label><textarea id="cash-close-reason" maxlength="500" rows="2"></textarea></div>
+              </div>
+              <button type="submit" class="button button-primary">Chiudi la cassa</button>
+            </form>
+          </details>
         </div>
+        <form id="cash-adjust-form" class="panel form-stack" hidden><h2>Rettifica una chiusura</h2>
+          <div class="field"><label for="cash-adjust-session">Chiusura</label><select id="cash-adjust-session" required></select></div>
+          <div class="field"><label for="cash-adjust-amount">Importo con segno (€)</label><input id="cash-adjust-amount" inputmode="decimal" required placeholder="-0,50" /></div>
+          <div class="field"><label for="cash-adjust-reason">Motivo</label><textarea id="cash-adjust-reason" required minlength="10" maxlength="500" rows="2"></textarea></div>
+          <button type="submit" class="button button-primary">Aggiungi rettifica</button></form>
         <div class="split">
-          <section class="panel" aria-labelledby="cash-history-title"><div class="panel-head"><h2 id="cash-history-title">Turni e chiusure</h2></div><div id="cash-history" class="row-list"></div></section>
           <section class="panel" aria-labelledby="cash-entries-title"><div class="panel-head"><h2 id="cash-entries-title">Ultimi movimenti</h2></div><div id="cash-entries" class="row-list ledger"></div></section>
+          <section class="panel" aria-labelledby="cash-history-title"><div class="panel-head"><h2 id="cash-history-title">Turni e chiusure</h2></div><div id="cash-history" class="row-list"></div></section>
         </div>
       </section>
 
@@ -764,8 +771,8 @@
         <video id="staff-camera-video" class="staff-camera-video" autoplay muted playsinline hidden></video>
         <form id="staff-number-form" class="staff-number-form inline-form">
           <div class="field">
-            <label for="staff-number-input">Numero ordine</label>
-            <input id="staff-number-input" type="number" inputmode="numeric" min="1" step="1" required placeholder="Es. 123" />
+            <label for="staff-number-input">Numero ordine <span class="optional">o codice del gruppo</span></label>
+            <input id="staff-number-input" type="text" inputmode="numeric" autocomplete="off" required placeholder="Es. 123" />
           </div>
           <button type="submit" class="button button-outline">Cerca</button>
         </form>

@@ -89,6 +89,11 @@ export function initializePickupQr(client) {
       window.dispatchEvent(new CustomEvent('breakapp:counter-scan',{detail:{orderId:data.id,container:result,done:resume}}));
     }catch(err){if(version===queryVersion){report(err.message||'Ricerca non riuscita.',true);resume();}}
   }
+  function openGroup(token){
+    ++queryVersion;result.replaceChildren();report('Ordine di gruppo');
+    inFlight=true;
+    window.dispatchEvent(new CustomEvent('breakapp:counter-scan',{detail:{groupToken:token,container:result,done:resume}}));
+  }
   // Dopo il tocco (o l'annullamento) si torna a leggere i QR.
   function resume(){
     inFlight=false;
@@ -123,10 +128,11 @@ export function initializePickupQr(client) {
           for(const code of codes){
             const groupMatch=/^breakapp:group:([0-9a-f-]{36})$/i.exec(String(code.rawValue));
             if(groupMatch){
-              stopCamera();scanDialog.close();
-              window.dispatchEvent(new CustomEvent('breakapp:group-pickup-scanned',{
-                detail:{token:groupMatch[1]}
-              }));
+              // QR del coordinatore: il gruppo compare qui, come un ordine singolo.
+              if(groupMatch[1]!==lastToken||Date.now()-lastTokenAt>8000){
+                lastToken=groupMatch[1];lastTokenAt=Date.now();
+                openGroup(groupMatch[1]);
+              }
               return;
             }
             const token=parsePickupQrValue(code.rawValue);
@@ -155,6 +161,8 @@ export function initializePickupQr(client) {
   cameraBtn.addEventListener('click',()=>void startCamera());
   manual.addEventListener('submit',event=>{
     event.preventDefault();
+    const group=/^(?:breakapp:group:)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(manualInput.value.trim());
+    if(group)return openGroup(group[1]);
     const displayNo=parseOrderDisplayNumber(manualInput.value);
     if(!displayNo)return report('Inserisci un numero d’ordine valido.',true);
     void lookup({displayNo});

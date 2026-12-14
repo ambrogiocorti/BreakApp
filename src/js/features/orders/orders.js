@@ -11,6 +11,7 @@ import { counterDueCents, counterDiscountNote, counterPriceSentence } from './co
 import { markReceiptsIssued } from './receipt-step.js';
 import { REFUND_REASONS, OTHER_REASON, refundReason as chosenRefundReason, exchangeableLines, exchangeDifference, exchangeDifferenceText, returnCashNow, cashOutcomeText } from './refund-exchange.js';
 import { ACTIVE, UNDO_MS, ticketActions, pendingText, handOver, counterError, ownCashSession, openCashSession } from './counter-flow.js';
+import { groupTicket, groupTicketActions, groupPendingText, groupHandOver, groupCounterError, isGroupTicket, scanValid, parseGroupToken, GROUP_ACTIVE } from './group-counter.js';
 import { usefulNotices } from '../notifications/routine-notices.js';
 
 const elem = (tag, text='', cls='') => {
@@ -866,6 +867,16 @@ export function initializeOrders(client) {
   async function runTap(o,act){
     switch(act.key){
       case 'cash':case 'pos':case 'deliver':return handOver(client,o,act.method);
+      case 'group-cash':case 'group-pos':case 'group-deliver':{
+        if(!scanValid(groupScans.get(o.group_order_id)))return {ok:false,message:'Il QR del coordinatore è scaduto: scansionalo di nuovo.'};
+        const result=await groupHandOver(client,o,act.method);
+        if(result.ok)groupScans.delete(o.group_order_id);
+        return result;
+      }
+      case 'group-ready':{
+        const {error}=await client.rpc('advance_group_order',{p_group_order_id:o.group_order_id,p_next:'ready'});
+        return error&&!/transizione/i.test(error.message||'')?{ok:false,message:groupCounterError(error)}:{ok:true};
+      }
       case 'ready':case 'preparing':{
         const {error}=await client.rpc('advance_individual_order',{p_order_id:o.id,p_next:act.key});
         return error&&!/transizione/i.test(error.message||'')?{ok:false,message:counterError(error)}:{ok:true};
@@ -899,7 +910,8 @@ export function initializeOrders(client) {
   function startTap(o,act,{instant=false}={}){
     if(pendingTaps.has(o.id))return;
     // Le azioni di soli stati (Pronto) non toccano soldi: partono subito.
-    if(instant||['ready','preparing'].includes(act.key)){
+    if(act.key==='group-scan'){document.querySelector('#staff-scan-open')?.click();return;}
+    if(instant||['ready','preparing','group-ready'].includes(act.key)){
       pendingTaps.set(o.id,{act,state:'running'});redrawTicket(o.id);
       runTap(o,act).then(result=>finishTap(o,result),error=>finishTap(o,{ok:false,message:counterError(error)}));
       return;
@@ -923,15 +935,24 @@ export function initializeOrders(client) {
     box.dataset.status=o.status;box.dataset.orderId=o.id;
     const pay=paymentState(o,{staff:true});
     box.dataset.payment=pay.tone;
-    box.setAttribute('aria-label','Ordine '+o.display_no);
+    const group=isGroupTicket(o);
+    box.setAttribute('aria-label',group?'Ordine di gruppo '+o.title:'Ordine '+o.display_no);
     const top=elem('div','','ticket-head');
-    top.append(elem('h4',`#${o.display_no}`,'ticket-no'),elem('span',slotLabel(o),'ticket-slot'));
+    if(group){
+      box.classList.add('staff-group-card');
+      const name=elem('h4','','ticket-no ticket-group');
+      name.append(elem('span','Gruppo','ticket-group-tag'),document.createTextNode(' '+o.title));
+      top.append(name,elem('span',slotLabel(o),'ticket-slot'));
+    }else top.append(elem('h4',`#${o.display_no}`,'ticket-no'),elem('span',slotLabel(o),'ticket-slot'));
     box.append(top);
+    if(group&&GROUP_ACTIVE.includes(o.status))box.append(elem('p',scanValid(groupScans.get(o.group_order_id))
+      ?'QR letto: consegna tutto al coordinatore.':'Ritiro unico: serve il QR del coordinatore.','ticket-note'));
     const ul=elem('ul','','ticket-items');
     (o.order_items||[]).forEach(x=>{const li=elem('li');li.append(elem('b',x.quantity+'×'),document.createTextNode(' '+x.product_name));ul.append(li);});
     box.append(ul);
     const foot=elem('div','','ticket-foot');
-    foot.append(elem('strong',formatEuro(o.total_cents),'ticket-total'),badge(pay.label,pay.tone));
+    const partly=group&&Number(o.due_cents)>0&&Number(o.due_cents)<Number(o.total_cents);
+    foot.append(elem('strong',formatEuro(o.total_cents),'ticket-total'),badge(partly?'Mancano '+formatEuro(o.due_cents):pay.label,pay.tone));
     if(closed||!ACTIVE.includes(o.status))foot.append(elem('span',orderStatusLabel(o.status),'staff-status staff-status--'+o.status));
     box.append(foot);
     const tap=pendingTaps.get(o.id);
@@ -940,16 +961,18 @@ export function initializeOrders(client) {
       const bar=elem('div','','ticket-undo');bar.setAttribute('role','status');
       if(tap.state==='waiting'){
         bar.style.setProperty('--undo-ms',UNDO_MS+'ms');
-        bar.append(elem('span',pendingText(o,tap.act),'ticket-undo-text'));
+        const what=group?groupPendingText(o,tap.act):pendingText(o,tap.act);
+        bar.append(elem('span',what,'ticket-undo-text'));
         const undo=elem('button','Annulla','button button-outline button-small ticket-undo-button');
-        undo.type='button';undo.setAttribute('aria-label','Annulla: '+pendingText(o,tap.act));
+        undo.type='button';undo.setAttribute('aria-label','Annulla: '+what);
         undo.addEventListener('click',()=>undoTap(o.id));
         bar.append(undo);
       }else bar.append(elem('span','Registrazione…','ticket-undo-text'));
       box.append(bar);
       return box;
     }
-    const acts=ticketActions(o,{bps:schoolBps.get(o.school_id),pendingCashCents:pendingCashFor(o.id)});
+    const acts=group?groupTicketActions(o,{scanned:scanValid(groupScans.get(o.group_order_id))})
+      :ticketActions(o,{bps:schoolBps.get(o.school_id),pendingCashCents:pendingCashFor(o.id)});
     if(acts.length){
       const main=elem('div','','order-actions');
       const extra=elem('div','','order-actions order-actions--small');
@@ -960,7 +983,7 @@ export function initializeOrders(client) {
           button.setAttribute('aria-label','Rimborsa ordine numero '+o.display_no);
           button.addEventListener('click',()=>openRefund(o));
         }else{
-          button.setAttribute('aria-label',act.label+' · ordine '+o.display_no);
+          button.setAttribute('aria-label',act.label+' · '+(group?'gruppo '+o.title:'ordine '+o.display_no));
           button.addEventListener('click',event=>{
             startTap(o,act);
             // Da tastiera: il cursore torna sulla ricerca per il prossimo numero.
@@ -983,7 +1006,8 @@ export function initializeOrders(client) {
   // Ordine trovato con il QR o il numero: si mostra nello scanner con gli
   // stessi pulsanti del banco. Dopo il tocco lo scanner riprende da solo.
   window.addEventListener('breakapp:counter-scan',async event=>{
-    const {orderId,container,done}=event.detail||{};
+    const {orderId,groupToken,container,done}=event.detail||{};
+    if(groupToken&&container){void scanGroup(groupToken,container,done);return;}
     if(!orderId||!container)return;
     const {data,error}=await client.from('orders').select(STAFF_FIELDS).eq('id',orderId).maybeSingle();
     if(error||!data){container.replaceChildren(elem('p','Ordine non disponibile.','feedback'));return;}
@@ -1000,6 +1024,54 @@ export function initializeOrders(client) {
   async function loadSchoolBps(ids){
     const {data}=await client.from('schools').select('id,counter_discount_bps').in('id',ids);
     for(const row of data||[])schoolBps.set(row.id,Number(row.counter_discount_bps||0));
+  }
+  // Ordini di gruppo: stessi biglietti e stesse code degli ordini singoli.
+  // La lettura del QR del coordinatore vale 10 minuti (regola del server).
+  const groupScans=new Map();
+  const GROUP_CLOSED=['delivered','cancelled','no_show'];
+  async function loadGroupTickets(schools,visibility){
+    const lists=await Promise.all(schools.map(school=>client.rpc('list_staff_group_orders',{p_school:school,p_bar:null})
+      .then(r=>({school,rows:Array.isArray(r.data)?r.data:[],error:r.error}))));
+    const wanted=lists.flatMap(({school,rows})=>rows.map(row=>({...row,school_id:row.school_id||school})))
+      .filter(row=>visibility==='closed'?GROUP_CLOSED.includes(row.status):visibility==='active'?GROUP_ACTIVE.includes(row.status):true)
+      .slice(0,60);
+    if(!wanted.length)return [];
+    const windowIds=[...new Set(wanted.map(row=>row.pickup_window_id).filter(Boolean))];
+    const [details,windows]=await Promise.all([
+      Promise.all(wanted.map(row=>GROUP_ACTIVE.includes(row.status)
+        ?client.rpc('group_order_details',{p_group_order_id:row.id}).then(r=>r.error?null:r.data):null)),
+      windowIds.length?client.from('pickup_windows').select('id,service_date,starts_at,ends_at').in('id',windowIds).then(r=>r.data||[]):[]
+    ]);
+    const byId=new Map((windows||[]).map(w=>[w.id,w]));
+    return wanted.map((row,i)=>groupTicket(row,details[i],byId.get(row.pickup_window_id)));
+  }
+  async function scanGroup(raw,container,done){
+    const token=parseGroupToken(raw);
+    if(!token){container.replaceChildren(elem('p','QR del gruppo non valido.','feedback'));done?.();return;}
+    container.replaceChildren(elem('p','Controllo il gruppo…','feedback'));
+    const {data,error}=await client.rpc('scan_group_pickup',{p_pickup_token:token});
+    if(error||!data?.id){container.replaceChildren(elem('p',groupCounterError(error||'QR non accessibile'),'feedback'));done?.();return;}
+    groupScans.set(data.id,data.lease_expires_at||new Date(Date.now()+600000).toISOString());
+    const [details,summary]=await Promise.all([
+      client.rpc('group_order_details',{p_group_order_id:data.id}).then(r=>r.data),
+      Promise.resolve(staffOrders.find(o=>o.group_order_id===data.id))
+    ]);
+    let ticket=summary;
+    if(details){
+      let window=summary?.pickup_windows||null;
+      if(!window&&details.pickup_window_id){
+        const {data:w}=await client.from('pickup_windows').select('id,service_date,starts_at,ends_at').eq('id',details.pickup_window_id).maybeSingle();
+        window=w||null;
+      }
+      ticket=groupTicket({id:data.id,title:summary?.title,status:details.status,total_cents:details.total_cents,created_at:summary?.created_at},details,window);
+      const at=staffOrders.findIndex(o=>o.id===ticket.id);
+      if(at>=0)staffOrders[at]=ticket;else staffOrders.push(ticket);
+    }
+    if(!ticket){container.replaceChildren(elem('p','Gruppo non disponibile.','feedback'));done?.();return;}
+    scanView={order:ticket,container,done};
+    container.replaceChildren(renderTicket(ticket,{closed:!GROUP_ACTIVE.includes(ticket.status)}));
+    container.querySelector('.order-actions .button-primary')?.focus();
+    drawStaff();
   }
   async function fetchStaffOrders(){
     if(!user||!staffSchools.length)return;
@@ -1051,7 +1123,9 @@ export function initializeOrders(client) {
     const missingBps=schools.filter(id=>!schoolBps.has(id));
     if(missingBps.length)await loadSchoolBps(missingBps);
     if(generation!==staffFetchSequence||user?.id!==actor)return;
-    staffOrders=orders;
+    const groupTickets=await loadGroupTickets(schools,visibility);
+    if(generation!==staffFetchSequence||user?.id!==actor)return;
+    staffOrders=orders.concat(groupTickets);
     updateSlotFilter();drawStaff();
     if(omitted>0)
       report(staffFeedback,'ATTENZIONE: '+omitted+

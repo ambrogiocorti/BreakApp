@@ -45,3 +45,44 @@ pagamento con carta lasciato a metà dal cliente.
 
 Il server continua a controllare ruoli, scuola, consegne non pagate, fasce non
 iniziate, doppi incassi e turno di cassa. Nessuna modifica al database.
+
+## Cassa e ordini di gruppo (13/12/2026)
+
+Richiesta di Ambrogio: un incasso in contanti si registra in circa 2 secondi,
+i prelievi non si segnano più, gli ordini di gruppo stanno nel banco insieme
+agli altri.
+
+- **Incasso in un tocco.** Nella pagina Cassa, con la cassa aperta, c'è un solo
+  campo: importo e Invio (o «Registra»). Niente tipo di movimento, niente
+  motivo da scrivere: il motivo «Incasso al banco» lo mette l'app. Gli importi
+  usati più spesso dalla cassiera compaiono come pulsanti: un tocco li registra.
+  Come al banco, ci sono 3 secondi per annullare; il campo si svuota subito,
+  quindi si può già scrivere l'incasso dopo.
+- **Gli ordini dell'app non vanno segnati a mano**: il tocco «Contanti» sul
+  biglietto li mette già in cassa.
+- **Prelievi.** Il modulo «Prelievo o uscita» non c'è più. Se si tolgono
+  contanti dal cassetto durante il turno, alla chiusura risulterà una
+  differenza: si spiega con un tocco («Contanti tolti per spese del bar»).
+  Le restituzioni ai clienti (rimborsi in contanti) restano registrate da sole
+  come «Uscita».
+- **Chiusura.** Si scrivono i contanti contati; l'app dice subito se torna o
+  quanto manca. Il motivo serve solo se c'è una differenza e si sceglie con un
+  tocco. La chiusura resta confermata e immutabile; le rettifiche restano
+  all'Admin con 2FA.
+- **Gruppi nel banco.** Ogni ordine di gruppo è un biglietto con l'etichetta
+  «Gruppo», nella stessa coda e nelle stesse fasce. I suoi pezzi entrano in
+  «Da preparare». Il ritiro resta unico: finché non si legge il QR del
+  coordinatore l'unico pulsante è «Scansiona il QR del coordinatore» (lo
+  scanner accetta anche il codice scritto). Dopo il QR: «Contanti X €» / «POS»
+  (con l'eventuale sconto al banco) oppure «Consegna al coordinatore»; un
+  tocco segna pronto, incassa e consegna tutto insieme, con 3 secondi per
+  annullare. Il server continua a rifiutare consegne senza QR valido
+  (10 minuti) o con saldo non a zero.
+
+| Flusso | Prima | Dopo |
+|---|---|---|
+| Incasso in contanti senza app | 4 passaggi + motivo di 10 caratteri (tipo, importo, motivo, Registra) | importo + Invio, oppure 1 tocco su un importo frequente |
+| Prelievo dal cassetto | modulo con motivo | non si registra; eventuale differenza spiegata in chiusura con 1 tocco |
+| Gruppo pagato al banco | sezione separata: apri pannello, incolla codice, Avvia, Apri, Incassa + conferma, Consegna + conferma | Scansiona QR, poi 1 tocco |
+
+Nessuna modifica al database.
