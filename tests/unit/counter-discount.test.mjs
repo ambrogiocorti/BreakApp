@@ -37,7 +37,7 @@ test('every counter collection prompt uses the discounted amount',()=>{
   const flow=read('src/js/features/orders/counter-flow.js');
   assert.match(flow,/Math\.min\(due-1,Math\.floor\(\(due\*rate\+5000\)\/10000\)\)/);
   assert.match(read('src/js/features/orders/orders.js'),/ticketActions\(o,\{bps:schoolBps\.get\(o\.school_id\)/);
-  assert.match(read('src/js/features/groups/group-service.js'),/cents\(counterDueCents\(data\)\)\+' dal coordinatore'/);
+  assert.match(read('src/js/features/orders/group-counter.js'),/const cents=counterDueCents\(group\)/);
   assert.match(read('src/js/features/offline/terminal.js'),/o\.counter_due_cents\?\?o\.due_cents/);
 });
 

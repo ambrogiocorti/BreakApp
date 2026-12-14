@@ -94,6 +94,13 @@ export function demoState(as = 'student') {
     user_metadata: guest ? { display_name: 'Luca (ospite)' } : {}
   };
   const role = { bartender: 'bartender', admin: 'school_admin', warehouse: 'warehouse_manager', platform: 'platform_admin' }[as] || 'customer';
+  // Ordini di gruppo confermati (dati inventati), con lo stato che cambia.
+  const staffGroups = [
+    { id: 'go-1', title: 'Laboratorio di chimica', status: 'confirmed', total_cents: 2140, paid_cents: 900, counter_cents: 0, pickup_window_id: 'w-today-1', token: 'a0000000-0000-4000-8000-000000000001', lease_until: null,
+      lines: [{ quantity: 4, name: 'Focaccia genovese', subtotal_cents: 720 }, { quantity: 6, name: 'Succo ACE', subtotal_cents: 720 }, { quantity: 4, name: 'Acqua naturale', subtotal_cents: 700 }] },
+    { id: 'go-2', title: 'Merenda 3C', status: 'ready', total_cents: 1180, paid_cents: 0, counter_cents: 0, pickup_window_id: 'w-today-1', token: 'a0000000-0000-4000-8000-000000000002', lease_until: null,
+      lines: [{ quantity: 4, name: 'Pizza margherita', subtotal_cents: 1180 }] }
+  ];
   const tables = {
     schools: [
       { id: SCHOOL, name: 'Istituto Demo Galilei', is_active: true, latitude: 45.52, longitude: 9.33, max_active_approvals: 3, no_show_penalty_minutes: 0, require_guest_class: false, order_radius_m: 1000, booking_horizon_days: 30, cancellation_cutoff_minutes: 10, max_unpaid_orders: 3 },
@@ -106,7 +113,8 @@ export function demoState(as = 'student') {
       { id: 'bar-m', school_id: SCHOOL_B, name: 'Bar Montale', is_active: true },
       { id: 'bar-v', school_id: SCHOOL_C, name: 'Bar Volta', is_active: true }
     ],
-    school_memberships: staff ? memberships.staff : [],
+    // Una scuola e un ruolo per utente, come nel database (PR #94).
+    school_memberships: staff ? memberships.staff.map(m => ({ ...m, role_assignments: [{ role_code: role }] })) : [],
     categories, products, pickup_windows: windows,
     bar_opening_hours: Array.from({ length: 7 }, (_, weekday) => ({ school_id: SCHOOL, bar_id: BAR, weekday, starts_at: '07:30:00', ends_at: '14:00:00' })),
     bar_closures: [], bar_service_state: [{ school_id: SCHOOL, bar_id: BAR, accepting_orders: true, reason: null }],
@@ -143,8 +151,27 @@ export function demoState(as = 'student') {
       { line_id: 'l2', product_name: 'Succo ACE', quantity: 1, amount_cents: 120, payment_state: 'paid', beneficiary_id: USER }
     ],
     list_my_confirmed_group_orders: [{ id: 'go-1', group_id: GROUP_B, title: 'Laboratorio di chimica', status: 'confirmed', coordinator: false }],
-    group_order_details: { id: 'go-1', status: 'confirmed', total_cents: 2140, paid_cents: 900, due_cents: 1240, coordinator: false, lines: [{ quantity: 4, name: 'Focaccia genovese', subtotal_cents: 720 }] },
-    list_staff_group_orders: [{ id: 'go-1', title: 'Laboratorio di chimica', status: 'confirmed', total_cents: 2140 }, { id: 'go-2', title: 'Merenda 3C', status: 'ready', total_cents: 1180 }],
+    group_order_details: ({ p_group_order_id }) => {
+      const g = staffGroups.find(x => x.id === p_group_order_id) || staffGroups[0];
+      const paid = g.paid_cents + g.counter_cents;
+      return { id: g.id, school_id: SCHOOL, bar_id: BAR, status: g.status, total_cents: g.total_cents, paid_cents: paid, due_cents: Math.max(0, g.total_cents - paid),
+        coordinator: false, pickup_window_id: g.pickup_window_id, pickup_lease_until: g.lease_until, lines: g.lines };
+    },
+    list_staff_group_orders: () => staffGroups.map(g => ({ id: g.id, title: g.title, status: g.status, total_cents: g.total_cents, pickup_window_id: g.pickup_window_id, created_at: new Date(Date.now() - 3600000).toISOString() })),
+    scan_group_pickup: ({ p_pickup_token }) => {
+      const g = staffGroups.find(x => x.token === p_pickup_token);
+      if (!g) throw new Error('QR non accessibile');
+      g.lease_until = new Date(Date.now() + 600000).toISOString();
+      return { id: g.id, status: g.status, lease_expires_at: g.lease_until };
+    },
+    advance_group_order: ({ p_group_order_id, p_next }) => { const g = staffGroups.find(x => x.id === p_group_order_id); if (g.status === p_next) throw new Error('Transizione di preparazione gruppo non valida'); g.status = p_next; return null; },
+    record_group_counter_payment: ({ p_group_order_id }) => { const g = staffGroups.find(x => x.id === p_group_order_id); const due = g.total_cents - g.paid_cents - g.counter_cents; g.counter_cents += due; return { amount_cents: due }; },
+    deliver_group_order: ({ p_group_order_id }) => {
+      const g = staffGroups.find(x => x.id === p_group_order_id);
+      if (g.status !== 'ready' || !g.lease_until) throw new Error('Gruppo non pronto o scansione QR scaduta');
+      if (g.paid_cents + g.counter_cents !== g.total_cents) throw new Error('Non è possibile consegnare: saldo residuo o importo incoerente');
+      g.status = 'delivered'; g.lease_until = null; return null;
+    },
     list_staff_pending_cash_refunds: { items: [], total: 0, has_more: false },
     request_completed_order_refund: () => ({ online: [], cash_pending: 180 }),
     order_cash_refunds_to_return: [{ id: 'eeeeeeee-0000-4000-8000-000000000001', amount_cents: 180 }],
@@ -155,7 +182,11 @@ export function demoState(as = 'student') {
     list_school_stock_conflicts: [], list_school_promotions: [],
     cash_workspace: { sessions: [{ id: 'cccccccc-0000-4000-8000-000000000001', bar_id: BAR, actor_id: USER, opening_cents: 5000, current_expected_cents: 7340, opened_at: new Date(Date.now() - 2 * 3600000).toISOString(), closed_at: null },
       { id: 'cccccccc-0000-4000-8000-000000000002', bar_id: BAR, actor_id: OTHER, opening_cents: 5000, expected_cents: 18250, counted_cents: 18200, closing_reason: 'Differenza di 50 centesimi verificata con il collega.', opened_at: new Date(Date.now() - 26 * 3600000).toISOString(), closed_at: new Date(Date.now() - 20 * 3600000).toISOString(), adjustments_cents: 0 }],
-      entries: [{ created_at: new Date(Date.now() - 1800000).toISOString(), kind: 'receipt', amount_cents: 520, reason: 'Ordine 124' }, { created_at: new Date(Date.now() - 3600000).toISOString(), kind: 'withdrawal', amount_cents: 1000, reason: 'Acquisto ghiaccio dal fornitore' }],
+      entries: [{ created_at: new Date(Date.now() - 600000).toISOString(), kind: 'deposit', actor_id: USER, amount_cents: 150, reason: 'Incasso al banco' },
+        { created_at: new Date(Date.now() - 900000).toISOString(), kind: 'deposit', actor_id: USER, amount_cents: 250, reason: 'Incasso al banco' },
+        { created_at: new Date(Date.now() - 1200000).toISOString(), kind: 'deposit', actor_id: USER, amount_cents: 150, reason: 'Incasso al banco' },
+        { created_at: new Date(Date.now() - 1800000).toISOString(), kind: 'receipt', actor_id: USER, amount_cents: 520, reason: null },
+        { created_at: new Date(Date.now() - 3600000).toISOString(), kind: 'withdrawal', actor_id: USER, amount_cents: -180, reason: 'Rimborso ordine 97' }],
       unassigned_cents: 0 },
     school_financial_report: null, list_school_offline_events: [], get_my_notification_preferences: null,
     platform_list_school_staff: [{ user_id: USER, email: 'giulia.rossi@example.invalid', role_code: 'bartender' }],

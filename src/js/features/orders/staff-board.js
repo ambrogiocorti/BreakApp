@@ -62,7 +62,7 @@ export function boardOrders(orders,{slot='all',visibility='active',search=''}={}
     if(slot!=='all'&&slotKey(order)!==slot)continue;
     if(visibility==='active'&&group==='closed')continue;
     if(visibility==='closed'&&group!=='closed')continue;
-    const items=(order.order_items||[]).map(i=>i.product_name).join(' ');
+    const items=[order.title||'',...(order.order_items||[]).map(i=>i.product_name)].join(' ');
     if(q&&!String(order.display_no).includes(q)&&
       !items.toLocaleLowerCase('it-IT').includes(q))continue;
     byStage.get(group).orders.push(order);

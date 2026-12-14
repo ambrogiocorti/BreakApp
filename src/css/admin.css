@@ -131,11 +131,35 @@
 }
 
 /* Cash, service, reports --------------------------------------------- */
+.cash-section { display: grid; gap: var(--space-4); }
+.cash-section[hidden] { display: none; }
 .cash-status { display: grid; gap: var(--space-2); }
-.cash-current { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 650; }
-.cash-current:empty, #cash-unassigned:empty { display: none; }
-.cash-forms { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; }
-.cash-forms h2 { font-size: var(--text-base); }
+#cash-unassigned:empty, #cash-feedback:empty { display: none; }
+.cash-open h2 { font-size: var(--text-lg); }
+.cash-open-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.cash-open-row .field { flex: 1 1 10rem; margin: 0; }
+.cash-till { display: grid; gap: var(--space-4); max-width: 40rem; }
+.cash-till[hidden] { display: none; }
+/* Il numero che conta: quanto deve esserci nel cassetto. */
+.cash-total { display: grid; gap: 2px; padding: var(--space-2) 0; }
+.cash-total-label { font-size: var(--text-sm); font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+.cash-total-amount { font-family: var(--font-display); font-size: clamp(2.25rem, 9vw, 3rem); line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.cash-total-meta { font-size: var(--text-md); color: var(--ink-3); }
+.cash-income { display: grid; gap: var(--space-3); border-color: var(--lavagna-line); }
+.cash-income-label { font-weight: 700; font-size: var(--text-base); }
+.cash-income-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+.cash-income-input { min-height: 56px; font-size: 1.75rem; font-family: var(--font-display); font-weight: 650; font-variant-numeric: tabular-nums; padding-inline: var(--space-4); }
+.cash-income-row .button-large { min-height: 56px; min-width: 7.5rem; }
+.cash-quick { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cash-quick:empty { display: none; }
+.cash-chip { min-height: 48px; min-width: 4.5rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+.cash-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.cash-chips .cash-chip { min-height: 40px; font-weight: 600; }
+.cash-undo { border-top: 1px solid var(--line); }
+.cash-close-diff { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cash-close-diff:empty { display: none; }
+.cash-close-diff[data-state="ok"] { color: var(--success); }
+.cash-close-diff[data-state="diff"] { color: var(--warning); }
 .ledger > * { font-variant-numeric: tabular-nums; }
 .service-state { display: grid; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface); font-size: var(--text-md); }
 .service-state:empty { display: none; }
@@ -240,3 +264,4 @@
 .weekday-picker legend { width: 100%; font-size: var(--text-md); font-weight: 600; color: var(--ink-2); margin-bottom: var(--space-1); }
 .weekday-picker label { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-md); }
 .field-end { align-self: end; }
+.cash-status:has(> #cash-unassigned:empty):has(> #cash-feedback:empty) { display: none; }

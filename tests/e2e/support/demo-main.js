@@ -14,7 +14,6 @@ import { initializeWarehouseInventory } from '../../../src/js/features/warehouse
 import { initializeWorkspaceDashboards } from '../../../src/js/features/shell/dashboards.js';
 import { initializePlatformPilot } from '../../../src/js/features/shell/platform-pilot.js';
 import { initializeGroupDrafts } from '../../../src/js/features/groups/groups.js';
-import { initializeGroupService } from '../../../src/js/features/groups/group-service.js';
 import { initializeInAppNotifications } from '../../../src/js/features/notifications/notifications.js';
 import { initializeOfflineTerminal } from '../../../src/js/features/offline/terminal.js';
 import { initializeOfflineReview } from '../../../src/js/features/offline/review.js';
@@ -61,7 +60,6 @@ initializeWarehouseInventory(client);
 initializeWorkspaceDashboards(client);
 initializePlatformPilot(client);
 initializeGroupDrafts(client);
-initializeGroupService(client);
 initializeInAppNotifications(client);
 const offlineTerminal = initializeOfflineTerminal(client);
 initializeCashWorkspace(client, offlineTerminal);
