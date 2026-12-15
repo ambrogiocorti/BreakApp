@@ -1,4 +1,4 @@
-export function initializeGuestAccess(client){
+export function initializeGuestAccess(client,deployment={}){
  if(!client)return;
  const make=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
  const label=(text,field)=>{const wrapper=make('label',text);wrapper.append(field);return wrapper;};
@@ -77,7 +77,7 @@ export function initializeGuestAccess(client){
  form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;form.setAttribute('aria-busy','true');status.textContent='Creazione dell’accesso ospite in corso…';
   try{await login({action:'create',name:name.value.trim(),school_id:school.value,class_name:klass.value.trim()});status.textContent='Accesso ospite creato. Conserva il link privato.';}
   catch(error){status.textContent=error.message;}finally{submit.disabled=false;form.removeAttribute('aria-busy');}});
- client.from('schools').select('id,name,require_guest_class').eq('is_active',true).order('name').then(({data,error})=>{if(!error){schoolRows=data||[];for(const s of schoolRows)school.add(new Option(s.name,s.id));if(schoolRows.length)void updateClasses();}});
+ (deployment.schoolId?client.from('schools').select('id,name,require_guest_class').eq('is_active',true).eq('id',deployment.schoolId):client.from('schools').select('id,name,require_guest_class').eq('is_active',true)).order('name').then(({data,error})=>{if(!error){schoolRows=data||[];for(const s of schoolRows)school.add(new Option(s.name,s.id));if(schoolRows.length)void updateClasses();}});
  const token=location.hash.startsWith('#guest=')?location.hash.slice(7):null;
  if(token){history.replaceState(null,'',location.pathname+location.search+'#accesso');showPanel('guest',false);status.textContent='Ripristino dell’accesso ospite…';void login({action:'resume',token}).catch(error=>{status.textContent=error.message;});}
  client.auth.onAuthStateChange((_event,session)=>{emailForm.hidden=!session?.user?.app_metadata?.guest;chooser.hidden=!session||!session.user.email_confirmed_at||!session.user.email||session.user.email.endsWith('@guest.breakapp.invalid');

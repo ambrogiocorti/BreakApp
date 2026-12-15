@@ -1,4 +1,4 @@
-import {isUpcomingWindow} from '../../core/pickup-time.js';
+import {isBookableWindow} from '../../core/pickup-time.js';
 import {accuratePosition,schoolAccuracyLimit,schoolRequiresGeolocation} from '../../core/geolocation.js';
 import {windowLabel} from '../orders/staff-board.js';
 import {confirmDialog} from '../../core/dialog.js';
@@ -35,7 +35,7 @@ async function coordinates(onProgress,maxAccuracy){
  return {p_latitude:p.coords.latitude,p_longitude:p.coords.longitude,
   p_accuracy_m:p.coords.accuracy,p_observed_at:new Date(p.timestamp).toISOString()};
 }
-export function initializeGroupDrafts(client){
+export function initializeGroupDrafts(client,deployment={}){
  if(!client)return;
  const panel=byId('groups'),list=byId('groups-list'),feedback=byId('groups-feedback'),
   createForm=byId('groups-create-form'),joinForm=byId('groups-join-form'),
@@ -65,8 +65,13 @@ export function initializeGroupDrafts(client){
   options(bar,bars.filter(b=>b.school_id===school.value).map(b=>[b.id,b.name]));
   await selectBar();
  }
+ // Per-school rule: bookings for today may close at a fixed time (server-enforced).
+ function bookable(w){
+  const schoolId=bars.find(b=>b.id===w.bar_id)?.school_id;
+  return isBookableWindow(w,schools.find(s=>s.id===schoolId)?.same_day_booking_until);
+ }
  async function selectBar(){
-  options(windowSelect,windows.filter(w=>w.bar_id===bar.value&&isUpcomingWindow(w)).map(w=>[w.id,windowLabel(w)]));
+  options(windowSelect,windows.filter(w=>w.bar_id===bar.value&&bookable(w)).map(w=>[w.id,windowLabel(w)]));
   if(!windowSelect.options.length)windowSelect.add(new Option('Nessuna fascia disponibile',''));
  }
  async function schoolsAndWindows(){
@@ -78,6 +83,11 @@ export function initializeGroupDrafts(client){
   ]);
   if(a.error||b.error||w.error)throw a.error||b.error||w.error;
   schools=a.data||[];bars=b.data||[];windows=w.data||[];
+  // Optional per-school rule; a database without it simply has no limit.
+  try{
+   const rules=await client.from('schools').select('id,same_day_booking_until').eq('is_active',true);
+   if(!rules.error)for(const r of rules.data||[]){const x=schools.find(y=>y.id===r.id);if(x)x.same_day_booking_until=r.same_day_booking_until;}
+  }catch{/* no rule: book as before */}
   options(school,schools.map(s=>[s.id,s.name]));
   if(activeSchoolId&&schools.some(s=>s.id===activeSchoolId))school.value=activeSchoolId;
   await selectSchool();
@@ -194,8 +204,10 @@ export function initializeGroupDrafts(client){
    byId('group-invite-link').value=u.toString();
   }
   const canPay=detail.my_status==='accepted'&&['draft','confirmed','approval_pending'].includes(detail.status);
-  byId('group-payments-panel').hidden=!canPay;
-  if(canPay)await loadPayableLines(detail.id,seq);
+  // Installazione senza pagamento online (es. ITSOS): si paga tutto al banco.
+  const online=deployment.onlinePayments!==false;
+  byId('group-payments-panel').hidden=!canPay||!online;
+  if(canPay&&online)await loadPayableLines(detail.id,seq);
   const accepted=detail.my_status==='accepted'&&detail.status==='draft';
   byId('group-personal').hidden=!accepted;
   byId('group-coordinator-panel').hidden=!detail.coordinator;
@@ -217,7 +229,7 @@ export function initializeGroupDrafts(client){
    const candidates=Array.isArray(detail.members)?detail.members.filter(
     m=>m.status==='accepted'&&m.member_id!==user.id):[];
    options(byId('group-transfer-member'),candidates.map(m=>[m.member_id,'Partecipante '+m.member_id.slice(0,8)]));
-   const possible=windows.filter(w=>w.bar_id===detail.bar_id&&isUpcomingWindow(w));
+   const possible=windows.filter(w=>w.bar_id===detail.bar_id&&bookable(w));
    options(byId('group-reschedule-window'),possible.map(w=>[w.id,windowLabel(w)]));
    byId('group-reschedule-window').value=detail.pickup_window_id;
    byId('group-transfer').disabled=!candidates.length;

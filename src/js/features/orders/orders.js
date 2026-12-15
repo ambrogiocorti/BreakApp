@@ -1,4 +1,4 @@
-import { romeToday, isUpcomingWindow } from '../../core/pickup-time.js';
+import { romeToday, isUpcomingWindow, isBookableWindow, sameDayClosed, cutoffLabel } from '../../core/pickup-time.js';
 import { cartAdd, cartSetQuantity, cartSummary, toRpcItems } from './cart-core.js';
 import { formatEuro, parseEuroToCents } from '../catalog/utils.js';
 import { orderStatusLabel, slotLabel, availableSlots, boardOrders, productionTotals, windowLabel, orderStatusTone, paymentState } from './staff-board.js';
@@ -26,7 +26,7 @@ function positionOnce(signal,maxAccuracy) {
     document.querySelector('#order-location'),'improving',
     {detail:'Precisione attuale: circa ±'+accuracy+' m (serve entro '+maxAccuracy+' m).'})});
 }
-export function initializeOrders(client) {
+export function initializeOrders(client,deployment={}) {
   if (!client) return;
   const section=document.querySelector('#orders');
   const staffPanel=document.querySelector('#staff-orders-section');
@@ -50,7 +50,7 @@ export function initializeOrders(client) {
   const checkoutReview=document.querySelector('#order-review');
   const orderSubmit=document.querySelector('#order-submit');
   let user=null, context={schoolId:'',barId:'',products:[]}, cart=[], product=null;
-  let windows=[], enabled=false, requestKey=null, staffSchools=[],version=0,locationAbort=null;
+  let windows=[], sameDayUntil=null, enabled=false, requestKey=null, staffSchools=[],version=0,locationAbort=null;
   let staffOrders=[],baristaSchools=[];
   let staffContextSchool=null;
   let staffFetchSequence=0,staffAuthVersion=0;
@@ -549,7 +549,7 @@ export function initializeOrders(client) {
     const banner=document.querySelector('#menu-service-alert');
     banner.hidden=true;banner.replaceChildren();
     if(!user||!context.barId)return;
-    const [win,service,closures,hours]=await Promise.all([
+    const [win,service,closures,hours,rule]=await Promise.all([
       client.from('pickup_windows')
         .select('id,service_date,starts_at,ends_at').eq('bar_id',context.barId)
         .eq('is_active',true).gte('service_date',romeToday()).order('service_date').order('starts_at').limit(150),
@@ -558,17 +558,23 @@ export function initializeOrders(client) {
       client.from('bar_closures').select('service_date,starts_at,ends_at,reopened_at')
         .eq('bar_id',context.barId).is('reopened_at',null).limit(200),
       client.from('bar_opening_hours').select('weekday,starts_at,ends_at')
-        .eq('bar_id',context.barId)
+        .eq('bar_id',context.barId),
+      context.schoolId?client.from('schools').select('same_day_booking_until')
+        .eq('id',context.schoolId).maybeSingle():Promise.resolve({data:null})
     ]);
     if(seq!==version)return;
     const failure=win.error||service.error||closures.error||hours.error;
+    // Older databases without the column still work: no same-day limit.
+    sameDayUntil=rule?.error?null:(rule?.data?.same_day_booking_until||null);
     if(failure){
       report(cartMessage,'Impossibile verificare orari o disponibilità: '+failure.message,true);
       renderCart();return;
     }
     const paused=service.data?.accepting_orders===false;
     const closed=closures.data||[],open=hours.data||[];
-    const valid=(win.data||[]).filter(isUpcomingWindow).filter(w=>{
+    const upcoming=(win.data||[]).filter(w=>isUpcomingWindow(w));
+    const todayClosed=upcoming.some(w=>sameDayClosed(w,sameDayUntil));
+    const valid=upcoming.filter(w=>!sameDayClosed(w,sameDayUntil)).filter(w=>{
       const localDow=new Date(w.service_date+'T12:00:00Z').getUTCDay();
       const opened=open.some(h=>h.weekday===localDow&&
         h.starts_at<=w.starts_at&&h.ends_at>=w.ends_at);
@@ -586,6 +592,16 @@ export function initializeOrders(client) {
       banner.textContent='Nuove prenotazioni temporaneamente sospese. Motivo: '+
         (service.data.reason||'necessità operativa')+'. Il menu rimane consultabile.';
       report(cartMessage,'Nuove prenotazioni sospese per il bar selezionato.',true);
+    }else if(!windows.length&&todayClosed){
+      banner.hidden=false;
+      banner.textContent='Le prenotazioni per oggi si chiudono alle '+cutoffLabel(sameDayUntil)+'. Puoi prenotare per i prossimi giorni.';
+      report(cartMessage,'Prenotazioni per oggi chiuse.',true);
+    }else if(sameDayUntil&&todayClosed){
+      banner.hidden=false;
+      banner.textContent='Le prenotazioni per oggi sono chiuse dalle '+cutoffLabel(sameDayUntil)+'. Puoi prenotare per i prossimi giorni.';
+    }else if(sameDayUntil&&windows.some(w=>w.service_date===romeToday())){
+      banner.hidden=false;
+      banner.textContent='Per oggi si prenota entro le '+cutoffLabel(sameDayUntil)+'.';
     }else if(!windows.length){
       banner.hidden=false;
       banner.textContent='Nessuna fascia prenotabile: il bar potrebbe essere chiuso oppure le fasce non sono ancora state configurate.';
@@ -599,7 +615,7 @@ export function initializeOrders(client) {
   // The list is loaded once, but the page can stay open for hours: a slot that
   // has started must leave the picker right away, without a reload.
   function dropStartedWindows(){
-    const open=windows.filter(w=>isUpcomingWindow(w));
+    const open=windows.filter(w=>isBookableWindow(w,sameDayUntil));
     if(open.length===windows.length)return;
     windows=open;
     for(const option of [...slotSelect.options])if(!open.some(w=>w.id===option.value))option.remove();
@@ -768,7 +784,7 @@ export function initializeOrders(client) {
         });
         primary.append(ticket);
       }
-      if(open&&o.payment_status==='due'&&o.total_cents>0){
+      if(open&&o.payment_status==='due'&&o.total_cents>0&&deployment.onlinePayments!==false){
         const stripe=elem('button','Paga online','button button-outline');
         stripe.type='button';
         stripe.addEventListener('click',async()=>{

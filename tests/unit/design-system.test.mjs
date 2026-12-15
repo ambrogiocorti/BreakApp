@@ -17,7 +17,7 @@ test('one stylesheet entry, imported once by the application',()=>{
  assert.equal((main.match(/import '\.\.\/css\//g)||[]).length,1);
  for(const file of ['tokens.css','base.css','components.css','shell.css'])
   assert.match(css['app.css'],new RegExp("@import './"+file.replace('.','\\.')+"';"));
- assert.match(main,/initializeOrders\(client\)/);
+ assert.match(main,/initializeOrders\(client(, deployment)?\)/);
  assert.match(main,/initializeWorkspace\(client\)/);
  assert.match(main,/initializeWorkspaceDashboards\(client\)/);
 });

@@ -22,3 +22,27 @@ export function readSupabaseConfig(env) {
     return { configured: false, reason: 'URL Supabase non valido.' };
   }
 }
+
+/**
+ * Configurazione dell'installazione (pubblica, decisa a build time).
+ * Senza variabili: piattaforma per più scuole, con tutti gli accessi.
+ * VITE_SCHOOL_ID      versione per una sola scuola (es. quella dell'ITSOS)
+ * VITE_SCHOOL_NAME    nome mostrato nella pagina di accesso
+ * VITE_AUTH_PROVIDERS accessi esterni mostrati: "google,microsoft" (predefinito), "microsoft", ""
+ * VITE_ONLINE_PAYMENTS "off" nasconde il pagamento online: si paga solo al banco
+ * Non è un controllo di sicurezza: scuola e ruolo restano verificati sul server.
+ */
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function readDeploymentConfig(env){
+  const schoolId=String(env?.VITE_SCHOOL_ID??'').trim();
+  const schoolName=String(env?.VITE_SCHOOL_NAME??'').trim().slice(0,80);
+  const rawProviders=env?.VITE_AUTH_PROVIDERS;
+  const names=rawProviders==null?['google','microsoft']
+    :String(rawProviders).split(',').map(p=>p.trim().toLowerCase()).filter(Boolean);
+  return {
+    schoolId:UUID.test(schoolId)?schoolId.toLowerCase():null,
+    schoolName:schoolName||null,
+    providers:{google:names.includes('google'),azure:names.includes('microsoft')},
+    onlinePayments:String(env?.VITE_ONLINE_PAYMENTS??'').trim().toLowerCase()!=='off'
+  };
+}
