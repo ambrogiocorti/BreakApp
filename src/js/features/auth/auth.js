@@ -43,6 +43,10 @@ export function initializeAuth(config,clientFactory=createClient,deployment={}) 
   if(socialRow)socialRow.dataset.count=String(Number(shown.google)+Number(shown.azure));
   const divider=document.querySelector('.auth-divider');
   if(divider&&!shown.google&&!shown.azure){divider.hidden=true;if(socialRow)socialRow.hidden=true;}
+  if(deployment.onlinePayments===false){
+    const note=document.querySelector('.access-note');
+    if(note)note.textContent='Versione di prova · si paga al banco';
+  }
   if(deployment.schoolName){
     const subtitle=document.querySelector('.auth-subtitle');
     if(subtitle)subtitle.textContent='Prenota la merenda e ritirala al bar dell’'+deployment.schoolName+'.';

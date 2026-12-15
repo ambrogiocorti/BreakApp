@@ -47,6 +47,7 @@ jobs:
           VITE_SCHOOL_ID: 92e1b26a-a495-4e29-b898-69b3432bd993
           VITE_SCHOOL_NAME: ITSOS Marie Curie
           VITE_AUTH_PROVIDERS: microsoft
+          VITE_ONLINE_PAYMENTS: 'off'
         run: |
           npm run build
           node scripts/prepare-github-pages.mjs

@@ -35,7 +35,7 @@ async function coordinates(onProgress,maxAccuracy){
  return {p_latitude:p.coords.latitude,p_longitude:p.coords.longitude,
   p_accuracy_m:p.coords.accuracy,p_observed_at:new Date(p.timestamp).toISOString()};
 }
-export function initializeGroupDrafts(client){
+export function initializeGroupDrafts(client,deployment={}){
  if(!client)return;
  const panel=byId('groups'),list=byId('groups-list'),feedback=byId('groups-feedback'),
   createForm=byId('groups-create-form'),joinForm=byId('groups-join-form'),
@@ -204,8 +204,10 @@ export function initializeGroupDrafts(client){
    byId('group-invite-link').value=u.toString();
   }
   const canPay=detail.my_status==='accepted'&&['draft','confirmed','approval_pending'].includes(detail.status);
-  byId('group-payments-panel').hidden=!canPay;
-  if(canPay)await loadPayableLines(detail.id,seq);
+  // Installazione senza pagamento online (es. ITSOS): si paga tutto al banco.
+  const online=deployment.onlinePayments!==false;
+  byId('group-payments-panel').hidden=!canPay||!online;
+  if(canPay&&online)await loadPayableLines(detail.id,seq);
   const accepted=detail.my_status==='accepted'&&detail.status==='draft';
   byId('group-personal').hidden=!accepted;
   byId('group-coordinator-panel').hidden=!detail.coordinator;

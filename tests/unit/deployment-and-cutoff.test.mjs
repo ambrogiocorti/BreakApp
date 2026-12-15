@@ -7,9 +7,11 @@ test('default installation keeps every school and every external login',()=>{
   const c=readDeploymentConfig({});
   assert.equal(c.schoolId,null);
   assert.deepEqual(c.providers,{google:true,azure:true});
+  assert.equal(c.onlinePayments,true);
 });
 test('ITSOS installation: one school, Microsoft only',()=>{
-  const c=readDeploymentConfig({VITE_SCHOOL_ID:'92E1B26A-A495-4E29-B898-69B3432BD993',VITE_SCHOOL_NAME:'ITSOS Marie Curie',VITE_AUTH_PROVIDERS:'microsoft'});
+  const c=readDeploymentConfig({VITE_SCHOOL_ID:'92E1B26A-A495-4E29-B898-69B3432BD993',VITE_SCHOOL_NAME:'ITSOS Marie Curie',VITE_AUTH_PROVIDERS:'microsoft',VITE_ONLINE_PAYMENTS:'off'});
+  assert.equal(c.onlinePayments,false);
   assert.equal(c.schoolId,'92e1b26a-a495-4e29-b898-69b3432bd993');
   assert.equal(c.schoolName,'ITSOS Marie Curie');
   assert.deepEqual(c.providers,{google:false,azure:true});

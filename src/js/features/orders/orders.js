@@ -26,7 +26,7 @@ function positionOnce(signal,maxAccuracy) {
     document.querySelector('#order-location'),'improving',
     {detail:'Precisione attuale: circa ±'+accuracy+' m (serve entro '+maxAccuracy+' m).'})});
 }
-export function initializeOrders(client) {
+export function initializeOrders(client,deployment={}) {
   if (!client) return;
   const section=document.querySelector('#orders');
   const staffPanel=document.querySelector('#staff-orders-section');
@@ -784,7 +784,7 @@ export function initializeOrders(client) {
         });
         primary.append(ticket);
       }
-      if(open&&o.payment_status==='due'&&o.total_cents>0){
+      if(open&&o.payment_status==='due'&&o.total_cents>0&&deployment.onlinePayments!==false){
         const stripe=elem('button','Paga online','button button-outline');
         stripe.type='button';
         stripe.addEventListener('click',async()=>{

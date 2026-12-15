@@ -10,6 +10,7 @@ variabili pubbliche al momento della build.
 | `VITE_SCHOOL_ID` | `92e1b26a-a495-4e29-b898-69b3432bd993` | L'accesso ospite propone solo questa scuola |
 | `VITE_SCHOOL_NAME` | `ITSOS Marie Curie` | Nome nella pagina di accesso |
 | `VITE_AUTH_PROVIDERS` | `microsoft` | Accessi esterni mostrati: `google,microsoft` (predefinito), `microsoft`, `google` o vuoto |
+| `VITE_ONLINE_PAYMENTS` | `off` | Niente «Paga online»: si paga solo al banco |
 | `GITHUB_PAGES_BASE` | `/` su un dominio proprio | Percorso pubblico dell'app |
 | `BREAKAPP_PWA_NAME` | `BreakApp ITSOS` | Nome dell'app installata sul telefono |
 
@@ -23,7 +24,7 @@ ogni account restano verificati dal database, come nella versione generale.
 
 - `https://ambrogiocorti.github.io/BreakApp/` → versione generale, come prima.
 - `https://ambrogiocorti.github.io/BreakApp/itsos/` → versione ITSOS:
-  email e password, Microsoft, ospiti. Niente Google.
+  email e password, Microsoft, ospiti. Niente Google e niente pagamento online.
 
 Il workflow `github-pages.yml` costruisce entrambe.
 
