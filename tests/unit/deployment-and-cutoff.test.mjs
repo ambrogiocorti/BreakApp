@@ -37,33 +37,37 @@ test('schools without the rule book as before',()=>{
 });
 
 import {shouldPassGate,startTestGate} from '../../src/js/features/auth/test-gate.js';
-test('general version: only ?prova, a login return or a saved flag skip the redirect',()=>{
+test('general version: only ?prova, a login return or a saved flag let the page open',()=>{
   assert.equal(shouldPassGate({search:'',hash:'#menu'}),false);
   assert.equal(shouldPassGate({search:'?prova'}),true);
   assert.equal(shouldPassGate({search:'?code=abc'}),true);
-  assert.equal(shouldPassGate({hash:'#guest=xyz'}),true);
+  assert.equal(shouldPassGate({hash:'#guest=xyz'}),false);
   assert.equal(shouldPassGate({flagged:true}),true);
-  assert.equal(readDeploymentConfig({VITE_TEST_ONLY_REDIRECT:'/BreakApp/itsos/'}).testOnlyRedirect,'/BreakApp/itsos/');
-  assert.equal(readDeploymentConfig({VITE_TEST_ONLY_REDIRECT:'https://evil.example/'}).testOnlyRedirect,null);
+  assert.equal(readDeploymentConfig({VITE_TEST_ONLY:'on'}).testOnly,true);
+  assert.equal(readDeploymentConfig({}).testOnly,false);
 });
 function fakeWindow(search=''){
   const store=new Map();
-  return {replaced:null,location:{origin:'https://x.test',search,hash:'',replace(u){this.owner.replaced=u;}},
-    sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}};
+  const body={dataset:{gate:'pending'},children:[],append(...n){this.children.push(...n);}};
+  const document={title:'BreakApp',body,createElement:()=>({append(){},textContent:'',className:''})};
+  return {document,location:{search,hash:''},sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}};
 }
 function fakeClient(session,admin){
   return {auth:{getSession:async()=>({data:{session}}),onAuthStateChange(){}},rpc:async()=>({data:admin,error:null})};
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
-test('visitors and students go to the school version, the Super Admin stays',async()=>{
-  for(const [session,admin,search,expected] of [
+test('visitors and students see a blocked page, no redirect; the Super Admin gets in',async()=>{
+  for(const [session,admin,search,blocked] of [
     [null,false,'',true],
+    [{user:{id:'s'}},false,'',true],
     [null,false,'?prova',false],
     [{user:{id:'s'}},false,'?prova',true],
-    [{user:{id:'a'}},true,'',false]]){
-    const w=fakeWindow(search);w.location.owner=w;
-    startTestGate(fakeClient(session,admin),'/BreakApp/itsos/',w);
+    [{user:{id:'a'}},true,'?prova',false]]){
+    const w=fakeWindow(search);
+    startTestGate(fakeClient(session,admin),true,w);
     await tick();await tick();
-    assert.equal(w.replaced==='https://x.test/BreakApp/itsos/',expected,JSON.stringify({session,admin,search}));
+    assert.equal(w.document.title==='Pagina non disponibile',blocked,JSON.stringify({session,admin,search}));
+    assert.equal(w.document.body.dataset.gate,undefined);
+    assert.equal(w.document.body.dataset.blocked==='true',blocked);
   }
 });

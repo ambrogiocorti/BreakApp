@@ -23,8 +23,8 @@ ogni account restano verificati dal database, come nella versione generale.
 ## Oggi su GitHub Pages
 
 - `https://ambrogiocorti.github.io/BreakApp/` → versione generale, solo per le prove del
-  Super Admin (`VITE_TEST_ONLY_REDIRECT`): chiunque altro viene mandato alla versione
-  ITSOS. Per accedere come Super Admin aprire `https://ambrogiocorti.github.io/BreakApp/?prova`.
+  Super Admin (`VITE_TEST_ONLY=on`): chiunque altro vede una pagina bloccata, senza
+  rimandi a nessuna scuola. Per accedere come Super Admin aprire `https://ambrogiocorti.github.io/BreakApp/?prova`.
   Non è un controllo di sicurezza: i dati restano protetti dal database.
 - `https://ambrogiocorti.github.io/BreakApp/itsos/` → versione ITSOS:
   email e password, Microsoft, ospiti. Niente Google e niente pagamento online.

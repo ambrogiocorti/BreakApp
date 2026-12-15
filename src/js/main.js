@@ -30,7 +30,7 @@ initializeSingleChoiceFields();
 const deployment = readDeploymentConfig(import.meta.env);
 const client = initializeAuth(readSupabaseConfig(import.meta.env), undefined, deployment);
 initializeGuestAccess(client, deployment);
-startTestGate(client, deployment.testOnlyRedirect);
+startTestGate(client, deployment.testOnly);
 initializePublicMenu(client);
 initializeOrders(client, deployment);
 initializePickupQr(client);
