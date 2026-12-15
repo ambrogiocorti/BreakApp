@@ -35,3 +35,35 @@ test('schools without the rule book as before',()=>{
   assert.equal(isBookableWindow(today,null,after),true);
   assert.equal(cutoffLabel('08:00:00'),'8:00');
 });
+
+import {shouldPassGate,startTestGate} from '../../src/js/features/auth/test-gate.js';
+test('general version: only ?prova, a login return or a saved flag skip the redirect',()=>{
+  assert.equal(shouldPassGate({search:'',hash:'#menu'}),false);
+  assert.equal(shouldPassGate({search:'?prova'}),true);
+  assert.equal(shouldPassGate({search:'?code=abc'}),true);
+  assert.equal(shouldPassGate({hash:'#guest=xyz'}),true);
+  assert.equal(shouldPassGate({flagged:true}),true);
+  assert.equal(readDeploymentConfig({VITE_TEST_ONLY_REDIRECT:'/BreakApp/itsos/'}).testOnlyRedirect,'/BreakApp/itsos/');
+  assert.equal(readDeploymentConfig({VITE_TEST_ONLY_REDIRECT:'https://evil.example/'}).testOnlyRedirect,null);
+});
+function fakeWindow(search=''){
+  const store=new Map();
+  return {replaced:null,location:{origin:'https://x.test',search,hash:'',replace(u){this.owner.replaced=u;}},
+    sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}};
+}
+function fakeClient(session,admin){
+  return {auth:{getSession:async()=>({data:{session}}),onAuthStateChange(){}},rpc:async()=>({data:admin,error:null})};
+}
+const tick=()=>new Promise(r=>setTimeout(r,0));
+test('visitors and students go to the school version, the Super Admin stays',async()=>{
+  for(const [session,admin,search,expected] of [
+    [null,false,'',true],
+    [null,false,'?prova',false],
+    [{user:{id:'s'}},false,'?prova',true],
+    [{user:{id:'a'}},true,'',false]]){
+    const w=fakeWindow(search);w.location.owner=w;
+    startTestGate(fakeClient(session,admin),'/BreakApp/itsos/',w);
+    await tick();await tick();
+    assert.equal(w.replaced==='https://x.test/BreakApp/itsos/',expected,JSON.stringify({session,admin,search}));
+  }
+});

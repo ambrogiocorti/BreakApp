@@ -23,12 +23,14 @@ import { initializeOrderWorkflows } from './features/operations/workflows.js';
 import { initializeCompletionUI } from './features/operations/completion-ui.js';
 import { initializeSchoolAdmin } from './features/operations/school-admin.js';
 import { initializeGuestAccess } from './features/auth/guest.js';
+import { startTestGate } from './features/auth/test-gate.js';
 
 initializeTheme();
 initializeSingleChoiceFields();
 const deployment = readDeploymentConfig(import.meta.env);
 const client = initializeAuth(readSupabaseConfig(import.meta.env), undefined, deployment);
 initializeGuestAccess(client, deployment);
+startTestGate(client, deployment.testOnlyRedirect);
 initializePublicMenu(client);
 initializeOrders(client, deployment);
 initializePickupQr(client);

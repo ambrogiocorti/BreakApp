@@ -30,6 +30,7 @@ export function readSupabaseConfig(env) {
  * VITE_SCHOOL_NAME    nome mostrato nella pagina di accesso
  * VITE_AUTH_PROVIDERS accessi esterni mostrati: "google,microsoft" (predefinito), "microsoft", ""
  * VITE_ONLINE_PAYMENTS "off" nasconde il pagamento online: si paga solo al banco
+ * VITE_TEST_ONLY_REDIRECT percorso (es. /BreakApp/itsos/) dove mandare chi non è Super Admin
  * Non è un controllo di sicurezza: scuola e ruolo restano verificati sul server.
  */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,6 +44,7 @@ export function readDeploymentConfig(env){
     schoolId:UUID.test(schoolId)?schoolId.toLowerCase():null,
     schoolName:schoolName||null,
     providers:{google:names.includes('google'),azure:names.includes('microsoft')},
-    onlinePayments:String(env?.VITE_ONLINE_PAYMENTS??'').trim().toLowerCase()!=='off'
+    onlinePayments:String(env?.VITE_ONLINE_PAYMENTS??'').trim().toLowerCase()!=='off',
+    testOnlyRedirect:/^\/(?:[a-zA-Z0-9._~-]+\/)*$/.test(String(env?.VITE_TEST_ONLY_REDIRECT??''))?String(env.VITE_TEST_ONLY_REDIRECT):null
   };
 }
