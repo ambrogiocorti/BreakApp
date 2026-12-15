@@ -42,7 +42,9 @@ test('general version: only ?prova, a login return or a saved flag let the page 
   assert.equal(shouldPassGate({search:'?prova'}),true);
   assert.equal(shouldPassGate({search:'?code=abc'}),true);
   assert.equal(shouldPassGate({hash:'#guest=xyz'}),false);
-  assert.equal(shouldPassGate({flagged:true}),true);
+  for(const search of ['?','?p','?pr','?pro','?prov','?provaa','?xprova','?prova2'])
+    assert.equal(shouldPassGate({search}),false,search);
+  assert.equal(shouldPassGate({search:'?prova='}),true);
   assert.equal(readDeploymentConfig({VITE_TEST_ONLY:'on'}).testOnly,true);
   assert.equal(readDeploymentConfig({}).testOnly,false);
 });
@@ -50,12 +52,20 @@ function fakeWindow(search=''){
   const store=new Map();
   const body={dataset:{gate:'pending'},children:[],append(...n){this.children.push(...n);}};
   const document={title:'BreakApp',body,createElement:()=>({append(){},textContent:'',className:''})};
-  return {document,location:{search,hash:''},sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}};
+  return {document,location:{search,hash:''},sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
 }
 function fakeClient(session,admin){
   return {auth:{getSession:async()=>({data:{session}}),onAuthStateChange(){}},rpc:async()=>({data:admin,error:null})};
 }
 const tick=()=>new Promise(r=>setTimeout(r,0));
+test('a tab that opened ?prova before is still blocked without it',async()=>{
+  const w=fakeWindow('');
+  w.sessionStorage.setItem('breakapp-test-gate','1');
+  startTestGate(fakeClient(null,false),true,w);
+  await tick();
+  assert.equal(w.document.title,'Pagina non disponibile');
+  assert.equal(w.sessionStorage.getItem('breakapp-test-gate'),null);
+});
 test('visitors and students see a blocked page, no redirect; the Super Admin gets in',async()=>{
   for(const [session,admin,search,blocked] of [
     [null,false,'',true],

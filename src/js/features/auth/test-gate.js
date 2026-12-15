@@ -3,13 +3,18 @@
 // bloccata, senza rimandi a nessuna scuola: ogni scuola ha il proprio indirizzo
 // (es. /BreakApp/itsos/). Passano soltanto:
 // - chi è collegato come Super Admin;
-// - chi apre la pagina con ?prova, per poter accedere come Super Admin.
+// - chi apre la pagina con esattamente ?prova nell'indirizzo, per accedere
+//   come Super Admin. Il permesso non viene ricordato: ogni indirizzo senza
+//   ?prova resta bloccato, anche nella stessa scheda.
 // Non è un controllo di sicurezza: i dati restano protetti dal server.
-const FLAG='breakapp-test-gate';
 const AUTH_RETURN=/[?&](code|error|error_description)=|#(access_token|error)=/;
 
-export function shouldPassGate({search='',hash='',flagged=false}={}){
-  return flagged||/[?&]prova\b/.test(search)||AUTH_RETURN.test(search+hash);
+export function hasTestKey(search=''){
+  // Solo il parametro esatto "prova": niente "?p", "?prov", "?" o simili.
+  try{return new URLSearchParams(search).has('prova');}catch{return false;}
+}
+export function shouldPassGate({search='',hash=''}={}){
+  return hasTestKey(search)||AUTH_RETURN.test(search+hash);
 }
 
 export function blockPage(doc=document){
@@ -32,12 +37,8 @@ export function startTestGate(client,enabled,win=window){
   if(!enabled)return;
   let blocked=false;
   const block=()=>{if(!blocked){blocked=true;blockPage(win.document);}};
-  let flagged=false;
-  try{
-    if(/[?&]prova\b/.test(win.location.search))win.sessionStorage.setItem(FLAG,'1');
-    flagged=win.sessionStorage.getItem(FLAG)==='1';
-  }catch{/* storage non disponibile: vale solo ?prova */}
-  const pass=shouldPassGate({search:win.location.search,hash:win.location.hash,flagged});
+  try{win.sessionStorage?.removeItem('breakapp-test-gate');}catch{/* permesso delle versioni precedenti */}
+  const pass=shouldPassGate({search:win.location.search,hash:win.location.hash});
   // Nessuna attesa di rete: chi non deve passare non vede nemmeno la pagina di accesso.
   if(!pass){block();return;}
   delete win.document.body.dataset.gate;
