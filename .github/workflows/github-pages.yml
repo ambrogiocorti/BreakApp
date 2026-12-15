@@ -28,6 +28,10 @@ jobs:
       - name: Check JavaScript, run tests and compile
         env:
           GITHUB_PAGES_BASE: ${{ vars.GITHUB_PAGES_BASE || '/BreakApp/' }}
+          # The general version is for the Super Admin's tests only: everybody
+          # else sees a blocked page (each school has its own address, e.g.
+          # /BreakApp/itsos/). Open /BreakApp/?prova to sign in.
+          VITE_TEST_ONLY: 'on'
           VITE_SUPABASE_URL: https://ynvswdyirngvdpudcikl.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_3QzE7OSAtpx-AmXMRd9IkA_rRpe1qhI
         run: npm run verify

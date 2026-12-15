@@ -122,3 +122,9 @@ body[data-workspace="true"] .access-note { display: none; }
 details.guest-recovery-form > summary { font-weight: 650; cursor: pointer; min-height: var(--control-h); display: flex; align-items: center; }
 .profile-identity > .button { justify-self: end; width: auto; }
 .social-button[hidden], .auth-divider[hidden], .social-actions[hidden] { display: none; }
+/* Versione solo per le prove: niente da vedere finché il controllo non lascia passare. */
+body[data-gate="pending"] { visibility: hidden; }
+body[data-blocked="true"] > :not(.blocked-page) { display: none !important; }
+.blocked-page { max-width: 32rem; margin: 20vh auto 0; padding: 0 var(--space-4, 16px); text-align: center; }
+.blocked-page h1 { font-family: var(--font-display, inherit); font-size: 1.75rem; margin: 0 0 .5rem; }
+.blocked-page p { color: var(--ink-2, inherit); margin: 0; }
