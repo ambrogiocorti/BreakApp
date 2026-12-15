@@ -1,6 +1,6 @@
 import '../css/app.css';
 import { initializeSingleChoiceFields } from './core/single-choice.js';
-import { readSupabaseConfig } from './core/config.js';
+import { readSupabaseConfig, readDeploymentConfig } from './core/config.js';
 import { initializeTheme } from './core/theme.js';
 import { initializeAuth } from './features/auth/auth.js';
 import { initializePublicMenu } from './features/menu/menu.js';
@@ -26,8 +26,9 @@ import { initializeGuestAccess } from './features/auth/guest.js';
 
 initializeTheme();
 initializeSingleChoiceFields();
-const client = initializeAuth(readSupabaseConfig(import.meta.env));
-initializeGuestAccess(client);
+const deployment = readDeploymentConfig(import.meta.env);
+const client = initializeAuth(readSupabaseConfig(import.meta.env), undefined, deployment);
+initializeGuestAccess(client, deployment);
 initializePublicMenu(client);
 initializeOrders(client);
 initializePickupQr(client);

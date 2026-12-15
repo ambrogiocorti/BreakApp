@@ -35,6 +35,24 @@ jobs:
         env:
           GITHUB_PAGES_BASE: ${{ vars.GITHUB_PAGES_BASE || '/BreakApp/' }}
         run: node scripts/prepare-github-pages.mjs
+      - name: Build the ITSOS Marie Curie version (one school, Microsoft + email + guests)
+        # Same code, configured for one school only. Served at /BreakApp/itsos/.
+        # The generic multi-school version above stays exactly as it is.
+        env:
+          GITHUB_PAGES_BASE: ${{ vars.GITHUB_PAGES_BASE || '/BreakApp/' }}itsos/
+          BREAKAPP_OUT_DIR: dist-itsos
+          BREAKAPP_PWA_NAME: BreakApp ITSOS
+          VITE_SUPABASE_URL: https://ynvswdyirngvdpudcikl.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_3QzE7OSAtpx-AmXMRd9IkA_rRpe1qhI
+          VITE_SCHOOL_ID: 92e1b26a-a495-4e29-b898-69b3432bd993
+          VITE_SCHOOL_NAME: ITSOS Marie Curie
+          VITE_AUTH_PROVIDERS: microsoft
+        run: |
+          npm run build
+          node scripts/prepare-github-pages.mjs
+          rm -f dist-itsos/404.html
+          mkdir -p dist/itsos
+          cp -R dist-itsos/. dist/itsos/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website

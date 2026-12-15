@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => ({
     port: 4173
   },
   build: {
-    outDir: 'dist',
+    outDir: process.env.BREAKAPP_OUT_DIR || 'dist',
     sourcemap: false
   }
 }));

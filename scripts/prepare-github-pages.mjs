@@ -6,10 +6,12 @@ import { join } from 'node:path';
 const raw=process.env.GITHUB_PAGES_BASE || '/BreakApp/';
 if(!/^\/(?:[a-zA-Z0-9._~-]+\/)*$/.test(raw))throw Error('Invalid GitHub Pages base path');
 const base=raw.endsWith('/')?raw:raw+'/';
-const dir='dist';
+const dir=process.env.BREAKAPP_OUT_DIR || 'dist';
 const manifestPath=join(dir,'manifest.webmanifest');
 const manifest=JSON.parse(await readFile(manifestPath,'utf8'));
 manifest.start_url=base;
+// A single-school build installs as its own app, next to the generic one.
+if(process.env.BREAKAPP_PWA_NAME){manifest.name=process.env.BREAKAPP_PWA_NAME;manifest.id=base;}
 manifest.scope=base;
 for(const icon of manifest.icons??[]){
   icon.src=base+String(icon.src||'').replace(/^\//,'');

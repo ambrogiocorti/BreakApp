@@ -26,3 +26,18 @@ export function isOpenWindow(window,now=new Date()){
   const end=clock(window.ends_at||window.starts_at);
   return window.service_date>date||(window.service_date===date&&end>time);
 }
+// Per-school rule (optional): bookings for today close at a fixed school-local
+// time, e.g. before the first lesson. Bookings for later days stay open.
+// The server applies the same rule (app_private.enforce_same_day_booking_cutoff).
+export function sameDayClosed(window,sameDayUntil,now=new Date()){
+  if(!sameDayUntil||!window?.service_date)return false;
+  const {date,time}=romeParts(now);
+  return window.service_date===date&&time>=clock(sameDayUntil);
+}
+export function isBookableWindow(window,sameDayUntil,now=new Date()){
+  return isUpcomingWindow(window,now)&&!sameDayClosed(window,sameDayUntil,now);
+}
+export function cutoffLabel(sameDayUntil){
+  const [h,m]=String(sameDayUntil||'').split(':');
+  return h?`${Number(h)}:${m||'00'}`:'';
+}

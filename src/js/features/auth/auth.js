@@ -14,7 +14,7 @@ function setFeedback(element, message, isError = false) {
   element.dataset.type = isError ? 'error' : 'information';
 }
 
-export function initializeAuth(config,clientFactory=createClient) {
+export function initializeAuth(config,clientFactory=createClient,deployment={}) {
   const environment = document.querySelector('#environment-status');
   const feedback = document.querySelector('#auth-feedback');
   const signedIn = document.querySelector('#signed-in-view');
@@ -36,6 +36,17 @@ export function initializeAuth(config,clientFactory=createClient) {
   const headerMenu = document.querySelector('#header-menu-link');
   const headerProfile = document.querySelector('#header-profile-link');
   document.body.dataset.authenticated = 'false';
+  // Accessi esterni scelti per questa installazione (es. solo Microsoft a scuola).
+  const shown={google:deployment.providers?.google!==false,azure:deployment.providers?.azure!==false};
+  google.hidden=!shown.google;microsoft.hidden=!shown.azure;
+  const socialRow=document.querySelector('.social-actions');
+  if(socialRow)socialRow.dataset.count=String(Number(shown.google)+Number(shown.azure));
+  const divider=document.querySelector('.auth-divider');
+  if(divider&&!shown.google&&!shown.azure){divider.hidden=true;if(socialRow)socialRow.hidden=true;}
+  if(deployment.schoolName){
+    const subtitle=document.querySelector('.auth-subtitle');
+    if(subtitle)subtitle.textContent='Prenota la merenda e ritirala al bar dell’'+deployment.schoolName+'.';
+  }
 
 
   if (!config.configured) {
@@ -59,7 +70,7 @@ export function initializeAuth(config,clientFactory=createClient) {
     google.disabled=busy||oauthProviders?.google===false;
     microsoft.disabled=busy||oauthProviders?.azure===false;
     if(socialNote){
-      const unavailable=[oauthProviders?.google===false?'Google':null,oauthProviders?.azure===false?'Microsoft':null].filter(Boolean);
+      const unavailable=[shown.google&&oauthProviders?.google===false?'Google':null,shown.azure&&oauthProviders?.azure===false?'Microsoft':null].filter(Boolean);
       socialNote.hidden=!unavailable.length;
       socialNote.textContent=unavailable.length?unavailable.join(' e ')+(unavailable.length===1?' non è disponibile al momento.':' non sono disponibili al momento.')+' Puoi usare email e password.':'';
     }

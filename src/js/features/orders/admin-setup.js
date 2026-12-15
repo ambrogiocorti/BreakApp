@@ -63,11 +63,14 @@ export function initializeAdminOrderSetup(client) {
       'ops-horizon':data.booking_horizon_days,
       'ops-cutoff':data.cancel_cutoff_minutes,
       'ops-max-unpaid':data.max_unpaid_orders_per_customer,
+
       'ops-price-percent':Number((data.price_policy==='price_increase'?data.price_markup_bps:data.counter_discount_bps)||0)/100,
       'ops-approval-items':data.approval_product_threshold,
       'ops-approval-eur':data.approval_amount_threshold_cents==null?null:(data.approval_amount_threshold_cents/100)
     };
     for(const [id,value] of Object.entries(values))document.getElementById(id).value=value??'';
+    const rule=await client.from('schools').select('same_day_booking_until').eq('id',school.value).maybeSingle();
+    document.getElementById('ops-same-day-until').value=rule.error||!rule.data?.same_day_booking_until?'':String(rule.data.same_day_booking_until).slice(0,5);
     document.getElementById('ops-require-geolocation').checked=data.require_geolocation!==false;
     const policy=document.querySelector(`input[name="ops-price-policy"][value="${data.price_policy||'none'}"]`);
     if(policy)policy.checked=true;
@@ -199,6 +202,9 @@ export function initializeAdminOrderSetup(client) {
     const {error:geoError}=await client.rpc('set_school_geolocation_required',{
       p_school:school.value,p_required:document.getElementById('ops-require-geolocation').checked});
     if(geoError)return tell('Regole salvate, obbligo GPS non salvato: '+geoError.message,true);
+    const {error:untilError}=await client.rpc('set_school_same_day_booking_until',{
+      p_school:school.value,p_until:val('ops-same-day-until')||null});
+    if(untilError)return tell('Regole salvate, orario delle prenotazioni per oggi non salvato: '+untilError.message,true);
     const pricePolicy=document.querySelector('input[name="ops-price-policy"]:checked')?.value||'none';
     const priceBps=pricePolicy==='none'?0:Math.round(Number(val('ops-price-percent').replace(',','.'))*100);
     const maxBps=pricePolicy==='price_increase'?2000:1000;

@@ -27,6 +27,7 @@ body:not([data-workspace="true"]) .site-header { background: transparent; }
 .auth-divider { display: flex; align-items: center; gap: var(--space-3); color: var(--ink-3); font-size: var(--text-sm); }
 .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .social-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.social-actions[data-count="1"] { grid-template-columns: 1fr; }
 .social-button { gap: var(--space-2); }
 .provider-mark { width: 18px; height: 18px; }
 .social-auth-status { font-size: var(--text-sm); color: var(--ink-3); }
@@ -120,3 +121,4 @@ body[data-workspace="true"] .access-note { display: none; }
 .guest-private-link p { font-size: var(--text-sm); color: var(--ink-2); }
 details.guest-recovery-form > summary { font-weight: 650; cursor: pointer; min-height: var(--control-h); display: flex; align-items: center; }
 .profile-identity > .button { justify-self: end; width: auto; }
+.social-button[hidden], .auth-divider[hidden], .social-actions[hidden] { display: none; }

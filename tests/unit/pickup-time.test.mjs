@@ -31,7 +31,7 @@ test('every customer and staff slot picker filters past windows',async()=>{
  const {readFile}=await import('node:fs/promises');
  for(const file of ['orders/orders.js','groups/groups.js','operations/workflows.js','operations/completion-ui.js']){
   const src=await readFile(new URL('../../src/js/features/'+file,import.meta.url),'utf8');
-  assert.match(src,/isUpcomingWindow/,file+' does not filter past windows');
+  assert.match(src,/isUpcomingWindow|isBookableWindow/,file+' does not filter past windows');
  }
 });
 
